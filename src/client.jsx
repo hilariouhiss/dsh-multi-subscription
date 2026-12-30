@@ -8,6 +8,12 @@ import {
   formatPlanTypeLine,
   normalizePlanType,
 } from './client-vendors.js'
+import {
+  DEEPSEEK_WALLET_LOCALES,
+  DEEPSEEK_WALLET_NAMESPACE,
+  DEEPSEEK_WALLET_REFRESH_MS,
+  formatWallets,
+} from './client-wallet.js'
 import { formatKimiComposerQuota, selectKimiComposerQuota } from './composer-quota.js'
 import { CHANNEL, PROVIDER } from './constants.js'
 import { readLoginProgress } from './login-progress.js'
@@ -493,6 +499,64 @@ function VendorComposerUsage({ rpc, t, directory, vendor }) {
   return <span className="kimiComposerUsage" role="status" aria-label={label} title={title}>{display}</span>
 }
 
+const EMPTY_MODEL_DIRECTORY = { subscribe: () => () => {}, getSnapshot: () => ({ current: null }) }
+
+/** Resolve a session's model directory, falling back so the wallet stays hidden. */
+function walletDirectory(ctx, sessionId) {
+  try {
+    return ctx.modelDirectories.directoryFor(sessionId).store
+  } catch {
+    return EMPTY_MODEL_DIRECTORY
+  }
+}
+
+function useWalletBalance(account, clientMetadata, enabled) {
+  const [wallet, setWallet] = useState(null)
+  useEffect(() => {
+    if (!enabled) {
+      setWallet(null)
+      return undefined
+    }
+    let live = true
+    let loading = false
+    const load = async () => {
+      if (loading) return
+      loading = true
+      try {
+        const answer = await account.getBalance(clientMetadata())
+        const next = answer.ok ? answer.value : null
+        if (live) setWallet(next)
+      } catch {
+        if (live) setWallet(null)
+      } finally {
+        loading = false
+      }
+    }
+    const refresh = () => { void load() }
+    setWallet(null)
+    void load()
+    const timer = window.setInterval(refresh, DEEPSEEK_WALLET_REFRESH_MS)
+    return () => {
+      live = false
+      window.clearInterval(timer)
+    }
+  }, [account, clientMetadata, enabled])
+  return wallet
+}
+
+function DeepSeekWallet({ account, clientMetadata, t, directory }) {
+  const modelState = useSyncExternalStore(
+    listener => directory.subscribe(listener),
+    () => directory.getSnapshot(),
+  )
+  const enabled = modelState.current?.provider === 'deepseek-account'
+  const wallet = useWalletBalance(account, clientMetadata, enabled)
+  const display = formatWallets(wallet)
+  if (!enabled || display === null) return null
+  const label = t('balanceStatus').replace('{value}', display)
+  return <span className="kimiComposerUsage" role="status" aria-label={label} title={label}>{display}</span>
+}
+
 /** One labelled radio option with a one-line explanation. */
 function Choice({ name, value, checked, disabled, onSelect, label, hint }) {
   return <label className="kimiSubscriptionChoice">
@@ -831,6 +895,7 @@ export function apply(ctx) {
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'kimi-subscription: copy')
   ctx.effect(() => ctx.locale.register(ZCODE_VENDOR.namespace, ZCODE_VENDOR.locales), 'zcode-subscription: copy')
   ctx.effect(() => ctx.locale.register(MINIMAX_VENDOR.namespace, MINIMAX_VENDOR.locales), 'minimax-subscription: copy')
+  ctx.effect(() => ctx.locale.register(DEEPSEEK_WALLET_NAMESPACE, DEEPSEEK_WALLET_LOCALES), 'deepseek-account-wallet: copy')
   ctx.effect(() => {
     const tag = document.createElement('style')
     tag.dataset.plugin = 'dsh-kimi-subscription'
@@ -901,4 +966,20 @@ export function apply(ctx) {
       vendor: MINIMAX_VENDOR,
     }),
   }, VendorComposerUsage))
+  ctx.inject(['remote:account', 'accountUi'], scope => {
+    const clientMetadata = () => scope.accountUi.clientMetadata(scope.locale.getSnapshot().active)
+    const walletT = scope.locale.bind(DEEPSEEK_WALLET_NAMESPACE)
+    scope.slots.inject('conversation.input.right', () => scope.slots.register({
+      name: 'conversation.input.right',
+      id: 'deepseek-account-balance',
+      order: 19,
+      locale: DEEPSEEK_WALLET_NAMESPACE,
+      inject: sessionId => ({
+        account: scope.remote.account,
+        clientMetadata,
+        t: walletT,
+        directory: walletDirectory(ctx, sessionId),
+      }),
+    }, DeepSeekWallet))
+  })
 }

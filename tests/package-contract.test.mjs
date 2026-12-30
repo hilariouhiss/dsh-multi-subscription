@@ -123,7 +123,7 @@ test('client registers removable settings sections and never stores credentials'
   for (const id of ['kimi-subscription', 'zcode-subscription', 'minimax-subscription']) {
     assert.match(source, new RegExp(`id:\\s*['"]${id}['"]`, 'u'))
   }
-  for (const id of ['kimi-subscription-usage', 'zcode-subscription-usage', 'minimax-subscription-usage']) {
+  for (const id of ['kimi-subscription-usage', 'zcode-subscription-usage', 'minimax-subscription-usage', 'deepseek-account-balance']) {
     assert.match(source, new RegExp(`id:\\s*['"]${id}['"]`, 'u'))
   }
   assert.match(source, /Kimi subscription/u)

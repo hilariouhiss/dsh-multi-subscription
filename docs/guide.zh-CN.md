@@ -83,6 +83,8 @@ Kimi 开放平台的 [定价页](https://platform.kimi.com/docs/pricing/chat) �
 
 **MiniMax 订阅。** 设置页通过连接站点的 `/backend/account/token_plan/remains_percent` 读取 M Plan 余量，只读取 `general` 行中的 5 小时和 7 天窗口（标记为无可用额度的窗口会省略），没有每月窗口。选中 `MiniMax subscription` 分组的模型时，输入框显示 `5h`、`7d` 剩余百分比，悬停可看重置时间，每 60 秒刷新。实现见 [minimax-subscription.js](../src/minimax-subscription.js) 与 [vendor-usage.js](../src/vendor-usage.js)。
 
+**DeepSeek 账户余额。** 当会话当前模型路由为 `deepseek-account` 时，输入框会在模型选择器旁显示已登录 DeepSeek 账户的钱包余额，列出充值余额与赠送余额（例如 `¥1,234.50 $5.50`）；所有钱包余额均为 0 时显示第一个钱包的 `¥0.00`，金额无法解析的行会被丢弃。未登录、读取被拒绝或失败、余额状态不是 `ready` 或没有可读金额时不显示任何内容，也不会用 `0` 代替。余额通过宿主自己的账户 Remote（`remote.account.getBalance`）读取，客户端元数据复用 `accountUi.clientMetadata`，插件不新增网络主机或宿主路由；每 60 秒刷新，切换到其他模型路由或组件卸载时停止刷新。宿主未提供 `remote:account` 或 `accountUi` 服务时，该入口不会出现。实现见 [client-wallet.js](../src/client-wallet.js) 与 [client.jsx](../src/client.jsx)。
+
 ## 网页搜索与 Codex 共存
 
 DSH 同一运行环境中只有一个生效的全局搜索提供方槽位；选择聊天模型本身不一定改变搜索来源。本插件注册 `kimi-subscription` 和 `kimi-subscription-auto` 两个搜索提供方，使用连接所在站点的 Kimi Code `/coding/v1/search`。

@@ -52,8 +52,9 @@ Do not edit the obsolete copy under `ClaudeLession`. On the owner's machine, the
 - `src/zcode-subscription.js`: ZCode (`zcode-subscription`, `ZCode subscription`) provider, auth service, usage reader/parser, regions, and GLM Coding Plan catalog expansion (`glm-5.4`, `glm-5.3`, `glm-5.3-flash`, `glm-5`, `glm-4.6`).
 - `src/minimax-subscription.js`: MiniMax (`minimax-subscription`, `MiniMax subscription`) provider, auth service, usage reader/parser, regions, and M Plan catalog expansion (`MiniMax-M4`, `MiniMax-M3.1-Flash`, `MiniMax-M3`). M Plan keys are sent as `Authorization: Bearer`.
 - `src/client-vendors.js`: Browser-side vendor identities (`ZCODE_VENDOR`, `MINIMAX_VENDOR`), localized copy for the new settings sections and composer entries, and pure payload helpers (`apiKeySetPayload`, `normalizeRegion`, `normalizePlanType`, `formatPlanTypeLine`); imported by `src/client.jsx` and the offline tests.
-- `src/client.jsx`: Browser half. Registers settings sections `Kimi subscription`, `ZCode subscription`, and `MiniMax subscription` (ids `kimi-subscription`, `zcode-subscription`, `minimax-subscription`) and composer entries `kimi-subscription-usage`, `zcode-subscription-usage`, `minimax-subscription-usage`.
-- Vendor tests: `tests/zcode-subscription.test.mjs`, `tests/minimax-subscription.test.mjs`, and `tests/client-vendors.test.mjs`. Host-level tests (`tests/plugin-integration.test.mjs`, `tests/connection-compat.test.mjs`, `tests/retry-policy.test.mjs`, `tests/package-contract.test.mjs`) also cover the added vendors.
+- `src/client-wallet.js`: Pure constants, zh/en copy, and formatting helpers (`formatWallet`, `formatWallets`) for the DeepSeek account wallet composer entry; imported by `src/client.jsx` and the offline tests without loading React or the host.
+- `src/client.jsx`: Browser half. Registers settings sections `Kimi subscription`, `ZCode subscription`, and `MiniMax subscription` (ids `kimi-subscription`, `zcode-subscription`, `minimax-subscription`) and composer entries `kimi-subscription-usage`, `zcode-subscription-usage`, `minimax-subscription-usage`. When the optional `remote:account` and `accountUi` services exist, it also registers `deepseek-account-balance` (order 19, namespace `settings.deepseekWallet`) showing the DeepSeek account wallet only while the session model routes through `deepseek-account`.
+- Vendor and wallet tests: `tests/zcode-subscription.test.mjs`, `tests/minimax-subscription.test.mjs`, `tests/client-vendors.test.mjs`, and `tests/client-wallet.test.mjs`. Host-level tests (`tests/plugin-integration.test.mjs`, `tests/connection-compat.test.mjs`, `tests/retry-policy.test.mjs`, `tests/package-contract.test.mjs`) also cover the added vendors.
 - `lib/` is generated from `src/` by `pnpm run build`; edit `src/` only and never hand-edit `lib/index.js` or `lib/client.js`.
 
 ## Subscription vendors
@@ -72,6 +73,8 @@ Hosts contacted by the new vendors:
 - MiniMax `global`: model API `https://api.minimax.io/anthropic`, quota `https://api.minimax.io/backend/account/token_plan/remains_percent`. pi-ai's legacy catalog host `api.minimaxi.com` is accepted only as an input base URL and rewritten to the region's current host; the plugin itself contacts only `api.minimax.cn` and `api.minimax.io`.
 
 Each stored credential's region selects the host for both model and usage requests, and the plugin never retries the other region's host. ZCode usage sends the API key as plain `authorization` (no Bearer prefix); MiniMax model and usage requests send `Authorization: Bearer`. When organization and project are both stored for ZCode, the quota request adds `bigmodel-organization`, `bigmodel-project`, and `?type=1|2` (default `2` for an unset plan type).
+
+The DeepSeek account wallet entry adds no host route and contacts no new host: it reads the signed-in account's balance through the host's own `remote.account.getBalance(clientMetadata)` Remote, with metadata from `accountUi.clientMetadata`. It is registered only when both optional services exist and never changes the Kimi, ZCode, or MiniMax slot ids, orders, or behavior.
 
 ## Required validation
 
