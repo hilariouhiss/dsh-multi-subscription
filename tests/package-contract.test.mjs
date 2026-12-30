@@ -35,7 +35,8 @@ test('bundle contributes one host row and one DSH client module', async () => {
     text('tsdown.config.mjs'),
   ])
   const manifest = JSON.parse(manifestText)
-  assert.equal(manifest.name, 'dsh-kimi-subscription')
+  assert.equal(manifest.name, 'dsh-multi-subscription')
+  assert.match(manifest.description, /Kimi.*ZCode.*MiniMax/u)
   assert.equal(manifest.dsh.bundle.patch, './cordis.patch.yml')
   assert.equal(manifest.dsh.client.platform, 'web')
   assert.ok(manifest.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-conversation'))
@@ -79,7 +80,7 @@ test('bundle contributes one host row and one DSH client module', async () => {
   assert.ok(semver.satisfies(compatibility.latestTested, compatibility.acceptedRuntimeRange, { includePrerelease: true }))
   assert.equal(manifest.peerDependencies['@deepseek-ai/dsh-client-runtime'], undefined)
   assert.match(patch, /id:\s*kimi-subscription/u)
-  assert.match(patch, /name:\s*['"]dsh-kimi-subscription['"]/u)
+  assert.match(patch, /name:\s*['"]dsh-multi-subscription['"]/u)
   assert.match(build, /window\.__ModuleLoader__\.load/u)
 })
 

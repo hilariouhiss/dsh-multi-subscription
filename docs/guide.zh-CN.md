@@ -8,21 +8,21 @@
 
 本仓库的 DSH peer 声明为 `>=0.1.1-rc.2 <0.5.0-0`；已记录的验证版本、依赖版本与验证范围见 [compatibility.json](../compatibility.json) 和 [package.json](../package.json)。兼容范围不代表其中每个版本都经过完整 GUI、登录和真实模型调用验证。
 
-**升级 DSH 后找不到 Kimi 订阅？** DSH 0.4.0-rc.1 需要插件 v1.8.0 或更高版本，DSH 0.3 需要 v1.7.0 或更高版本。版本过低时，DSH 会在启动时跳过插件。请在桌面应用的**插件**页安装 `dsh-kimi-subscription@1.8.0`，完整退出并重启 DSH，再打开**设置 → Kimi 订阅**。
+**升级 DSH 后找不到 Kimi 订阅？** DSH 0.4.0-rc.1 需要插件 v1.8.0 或更高版本，DSH 0.3 需要 v1.7.0 或更高版本。版本过低时，DSH 会在启动时跳过插件。请在桌面应用的**插件**页安装 `dsh-multi-subscription@1.8.0`，完整退出并重启 DSH，再打开**设置 → Kimi 订阅**。
 
-**桌面应用（唯一支持的方式）：** 打开桌面应用的**插件**页，点击**添加插件**，在**包名或地址**中填入 `dsh-kimi-subscription`，在**安装源**中选择**官方源**，然后点击**安装**。同一个输入框也接受 GitHub 仓库地址和本机插件目录的绝对路径。
+**桌面应用（唯一支持的方式）：** 打开桌面应用的**插件**页，点击**添加插件**，在**包名或地址**中填入 `dsh-multi-subscription`，在**安装源**中选择**官方源**，然后点击**安装**。同一个输入框也接受 GitHub 仓库地址和本机插件目录的绝对路径。
 
 安装完成后**手动重启桌面应用**；应用自身会提示「更改将在下次启动生效」。
 
 需要可重复安装时，在同一个输入框中把版本一起写上（版本号换成你要的）：
 
 ```text
-dsh-kimi-subscription@1.8.0
+dsh-multi-subscription@1.8.0
 ```
 
-从 [GitHub Releases](https://github.com/BaronCyrus/dsh-kimi-subscription/releases/latest) 下载 `dsh-kimi-subscription-1.8.0.tgz` 后，也可以改用该文件的绝对路径安装，适合离线或审计场景。
+从 [GitHub Releases](https://github.com/BaronCyrus/dsh-kimi-subscription/releases/latest) 下载 `dsh-multi-subscription-1.8.0.tgz` 后，也可以改用该文件的绝对路径安装，适合离线或审计场景。
 
-**其它 profile（例如自建 profile）：** `dsh plugin --profile <name> add dsh-kimi-subscription@latest` 仍可用于非桌面 profile。**不要**对 `desktop` 使用它：CLI 会直接拒绝（`profile "desktop" is managed exclusively by the Electron application`），请改用上面的插件页。
+**其它 profile（例如自建 profile）：** `dsh plugin --profile <name> add dsh-multi-subscription@latest` 仍可用于非桌面 profile。**不要**对 `desktop` 使用它：CLI 会直接拒绝（`profile "desktop" is managed exclusively by the Electron application`），请改用上面的插件页。
 
 插件页只列出当前部署中存在的 profile；如果提示「本部署没有可管理的 profile」，说明 profile 尚未就绪，应先在桌面应用中完成初始化。分享诊断信息前请检查并隐藏个人路径和敏感配置，不要公开整份配置。
 
@@ -121,7 +121,7 @@ DSH 同一运行环境中只有一个生效的全局搜索提供方槽位；选�
 
 ## 更新与清理
 
-> **从 1.3.9 或更早版本升级：** 请在插件页填写 `dsh-kimi-subscription@1.8.0` 安装，不要点旧版设置页里的「更新插件」。旧按钮安装时会绕过 pnpm 的发布冷却期：装到的版本如果发布还不满 24 小时，这个 profile 在它满 24 小时之前就装不了其他插件。装好并重启后，按钮就换成了修好的版本，以后直接点即可。
+> **从 1.3.9 或更早版本升级：** 请在插件页填写 `dsh-multi-subscription@1.8.0` 安装，不要点旧版设置页里的「更新插件」。旧按钮安装时会绕过 pnpm 的发布冷却期：装到的版本如果发布还不满 24 小时，这个 profile 在它满 24 小时之前就装不了其他插件。装好并重启后，按钮就换成了修好的版本，以后直接点即可。
 
 **更新。** 首选桌面应用 **设置 → Kimi 订阅 → 更新插件**：它会在 `desktop` profile 目录中用 DSH 自带的 pnpm 安装精确版本，并读回 `package.json` 确认版本真的落地，因此不会把「命令退出码为 0」当成更新成功。安装遵守 pnpm 的发布冷却策略，不会绕过它：默认情况下 pnpm 会直接装上新版本，并把它记进 profile 的 `minimumReleaseAgeExclude`；如果给 pnpm 配了更严格的策略，按钮会提示什么时候可以更新。本地 `link:` 开发安装不适用该按钮，应在对应 checkout 拉取代码、测试并重新构建。
 
@@ -129,7 +129,7 @@ DSH 同一运行环境中只有一个生效的全局搜索提供方槽位；选�
 
 ```sh
 cd "$HOME/.dsh/profiles/desktop"    # Windows: cd "$env:USERPROFILE\.dsh\profiles\desktop"
-pnpm add --save-exact dsh-kimi-subscription@1.8.0
+pnpm add --save-exact dsh-multi-subscription@1.8.0
 ```
 
 不要加 `--config.minimumReleaseAge=0`。安装精确版本时 pnpm 会自己记下例外；加了这个参数，lockfile 里会留下一条 pnpm 之后不认的记录，在该版本发布满 24 小时之前，这个 profile 里再装任何插件都会失败。
@@ -159,7 +159,7 @@ pnpm run check
 需要让桌面应用链接到 checkout 时，把本机插件的绝对路径交给插件页的**添加插件**（该输入框接受本地目录）；非桌面 profile 也可以用 CLI：
 
 ```sh
-dsh plugin --profile <name> add /absolute/path/to/dsh-kimi-subscription
+dsh plugin --profile <name> add /absolute/path/to/dsh-multi-subscription
 ```
 
 `pnpm run check` 执行测试、构建，并在 `.artifacts/` 中生成包。修改源码后至少重新测试、构建并手动重启 DSH；仅修改文档时运行 `pnpm run test` 与 `git diff --check`。构建通过不等于登录、GUI 或真实模型调用已经验证。

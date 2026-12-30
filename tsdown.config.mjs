@@ -1,6 +1,6 @@
 import { defineConfig } from 'tsdown'
 
-const id = 'dsh-kimi-subscription'
+const id = 'dsh-multi-subscription'
 const hostExternal = [
   '@deepseek-ai/cordis',
   '@deepseek-ai/dsh-credentials',

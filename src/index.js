@@ -55,7 +55,7 @@ import {
   ZCODE_PROVIDER,
 } from './zcode-subscription.js'
 
-export const name = 'kimi-subscription'
+export const name = 'dsh-multi-subscription'
 export const inject = ['llm', 'credentials', 'connection', 'attachments', 'web', 'settings', 'loader']
 export { Config, SETTINGS_NAMESPACE, SEARCH_PROVIDER_FIELD, SEARCH_PROVIDER_DEFAULT, SEARCH_PROVIDER_AUTO, SEARCH_PROVIDER_KIMI }
 

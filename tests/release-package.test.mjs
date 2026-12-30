@@ -30,7 +30,7 @@ test('plugin card title and description are localized through exported locale fi
   assert.equal(manifest.exports['./locale/*.json'], './locale/*.json', 'DSH resolves <package>/locale/<lang>.json through exports')
   assert.ok(manifest.files.includes('locale/*.json'), 'publish files must include the locale files')
 
-  const expected = { en: 'Kimi Subscription', 'zh-CN': 'Kimi 订阅' }
+  const expected = { en: 'Multi Subscription', 'zh-CN': '多厂商订阅' }
   const languageId = /^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$/u
   const present = (await readdir(new URL('../locale/', import.meta.url))).filter(name => name.endsWith('.json'))
   assert.deepEqual(present.sort(), Object.keys(expected).map(id => `${id}.json`).sort())
@@ -40,6 +40,9 @@ test('plugin card title and description are localized through exported locale fi
     assert.equal(meta.title, expected[name.slice(0, -5)])
     assert.equal(typeof meta.description, 'string')
     assert.ok(meta.description.trim().length > 0, `${name} must carry a nonempty description`)
+    for (const vendor of ['Kimi', 'ZCode', 'MiniMax']) {
+      assert.ok(meta.description.includes(vendor), `${name} must name ${vendor}`)
+    }
   }
 })
 

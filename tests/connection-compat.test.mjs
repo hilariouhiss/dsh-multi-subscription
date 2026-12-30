@@ -126,7 +126,7 @@ async function compose(patches, { host = '0.2.1', webServer = true, legacy = fal
   // Keep real package names so the patch name guard would be exercised.
   const originalImport = loader.import.bind(loader)
   loader.import = name => name === '@deepseek-ai/dsh-client-connection' ? Promise.resolve(connection)
-    : name === 'dsh-kimi-subscription' ? Promise.resolve(fullPlugin ? kimiPlugin : consumer) : originalImport(name)
+    : name === 'dsh-multi-subscription' ? Promise.resolve(fullPlugin ? kimiPlugin : consumer) : originalImport(name)
   // Cordis loader 1.0.5 writes a failed entry's `disabled` flag back onto the row
   // object. Clone so one negative case cannot disable the shared bundle next.
   const patched = applyEntryPatches(officialRows(host), structuredClone(patches), message => assert.fail(message))
@@ -191,7 +191,7 @@ async function assertRejectsUnauthenticated(routes, channels = [CHANNEL]) {
 }
 
 test('shipped bundle inserts the plugin row and patches no official row', () => {
-  assert.deepEqual(bundle, [{ insert: [{ id: 'kimi-subscription', name: 'dsh-kimi-subscription' }] }])
+  assert.deepEqual(bundle, [{ insert: [{ id: 'kimi-subscription', name: 'dsh-multi-subscription' }] }])
 })
 
 test('1.3.8 row patch keeps DSH 0.2.1 Connection waiting for webRuntime', async () => {

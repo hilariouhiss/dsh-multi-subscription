@@ -1,16 +1,16 @@
 # Repository agent guide
 
-This file governs the entire `dsh-kimi-subscription` repository. Use it whenever an Agent modifies, tests, installs, publishes, or diagnoses this project.
+This file governs the entire `dsh-multi-subscription` repository. Use it whenever an Agent modifies, tests, installs, publishes, or diagnoses this project.
 
 ## Repository identity
 
-- Canonical repository: `https://github.com/BaronCyrus/dsh-kimi-subscription`
-- npm package: `dsh-kimi-subscription`
+- Upstream repository: `https://github.com/BaronCyrus/dsh-kimi-subscription`
+- npm package: `dsh-multi-subscription`
 - DSH plugin row: `kimi-subscription`
 - Model group display names: `Kimi subscription`, `ZCode subscription`, `MiniMax subscription`
 - Owner's canonical local checkout: `/Volumes/M.2/WorkSpace/dsh-kimi-subscription`
 - On another machine, treat the Git repository root as the canonical checkout.
-- Fork: this checkout is a fork of `BaronCyrus/dsh-kimi-subscription` v1.8.0 (MIT), upstream `https://github.com/BaronCyrus/dsh-kimi-subscription`. It keeps the Kimi subscription vendor unchanged and adds the API-key-only `zcode-subscription` and `minimax-subscription` vendors.
+- Fork: this checkout, `dsh-multi-subscription`, is a fork of `BaronCyrus/dsh-kimi-subscription` v1.8.0 (MIT), upstream `https://github.com/BaronCyrus/dsh-kimi-subscription`. It keeps the Kimi subscription vendor unchanged and adds the API-key-only `zcode-subscription` and `minimax-subscription` vendors.
 
 Do not edit the obsolete copy under `ClaudeLession`. On the owner's machine, the `web` profile intentionally uses a local `link:` to this WorkSpace checkout for iteration. Preserve that link unless the user explicitly asks to replace it with an npm-installed version.
 
@@ -127,8 +127,8 @@ After a local build, tell the user that the running DSH process still requires a
 For an ordinary user installation from npm:
 
 ```sh
-dsh plugin --profile web add dsh-kimi-subscription@<exact-version>
-dsh plugin --profile web list dsh-kimi-subscription --depth 0
+dsh plugin --profile web add dsh-multi-subscription@<exact-version>
+dsh plugin --profile web list dsh-multi-subscription --depth 0
 dsh --profile web --dump-config
 ```
 
@@ -155,7 +155,7 @@ Never reuse, move, delete, or overwrite a published npm version or Git tag. If a
 2. Confirm the requested SemVer is unused:
 
    ```sh
-   npm view dsh-kimi-subscription@<version> version --json
+   npm view dsh-multi-subscription@<version> version --json
    git ls-remote --exit-code --tags origin refs/tags/v<version>
    ```
 
@@ -173,9 +173,9 @@ Never reuse, move, delete, or overwrite a published npm version or Git tag. If a
    ```sh
    pnpm install --frozen-lockfile
    pnpm run check
-   npm publish .artifacts/dsh-kimi-subscription-<version>.tgz --access public --dry-run --json
-   tar -tzf .artifacts/dsh-kimi-subscription-<version>.tgz
-   shasum -a 256 .artifacts/dsh-kimi-subscription-<version>.tgz
+   npm publish .artifacts/dsh-multi-subscription-<version>.tgz --access public --dry-run --json
+   tar -tzf .artifacts/dsh-multi-subscription-<version>.tgz
+   shasum -a 256 .artifacts/dsh-multi-subscription-<version>.tgz
    git diff --check
    ```
 
@@ -192,7 +192,7 @@ Never reuse, move, delete, or overwrite a published npm version or Git tag. If a
 7. Create the annotated tag and push it. That push runs [`.github/workflows/publish.yml`](.github/workflows/publish.yml), which publishes with GitHub OIDC. Do not run `npm publish` locally for a release. A local publish cannot attach provenance, and that version can never gain the green check. Do not set `NODE_AUTH_TOKEN` or a setup-node `registry-url` in the publish workflow; npm treats either as token auth and skips OIDC.
 
    ```sh
-   git tag -a v<version> -m "dsh-kimi-subscription v<version>"
+   git tag -a v<version> -m "dsh-multi-subscription v<version>"
    git push origin v<version>
    ```
 
@@ -201,7 +201,7 @@ Never reuse, move, delete, or overwrite a published npm version or Git tag. If a
 9. Verify npm before creating release claims:
 
    ```sh
-   npm view dsh-kimi-subscription@<version> name version dist-tags dist.tarball dist.shasum dist.integrity dist.attestations repository --json
+   npm view dsh-multi-subscription@<version> name version dist-tags dist.tarball dist.shasum dist.integrity dist.attestations repository --json
    ```
 
    `dist.attestations.provenance` must be present. Download the npm tarball into a temporary directory, compare its SHA-256 with the local artifact, install it in a temporary directory, and smoke-test the exported Host bundle. The publish workflow packs with `npm publish` from the tagged commit; if the local `pnpm pack` checksum differs, compare the file list and then the downloaded npm tarball against a fresh `npm pack` of that same commit.
@@ -210,10 +210,10 @@ Never reuse, move, delete, or overwrite a published npm version or Git tag. If a
 
     ```sh
     gh release create v<version> \
-      .artifacts/dsh-kimi-subscription-<version>.tgz \
+      .artifacts/dsh-multi-subscription-<version>.tgz \
       --repo BaronCyrus/dsh-kimi-subscription \
       --verify-tag --latest \
-      --title "dsh-kimi-subscription v<version>" \
+      --title "dsh-multi-subscription v<version>" \
       --notes-file <release-notes-file>
     ```
 

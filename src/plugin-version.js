@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 
 import { ambientFetch, waitForSharedRequest } from './shared-request.js'
 
-export const PACKAGE_NAME = 'dsh-kimi-subscription'
+export const PACKAGE_NAME = 'dsh-multi-subscription'
 export const NPM_REGISTRY_LATEST_URL = `https://registry.npmjs.org/${PACKAGE_NAME}/latest`
 export const DEFAULT_VERSION_TTL_MS = 5 * 60_000
 export const DEFAULT_VERSION_TIMEOUT_MS = 10_000

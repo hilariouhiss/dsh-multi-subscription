@@ -2,7 +2,7 @@
 
 <img src="docs/assets/dsh-kimi-mascot.png" width="220" height="220" alt="DSH Kimi Subscription mascot: Moonlight Coder">
 
-# DSH Kimi Subscription
+# DSH Multi Subscription
 
 [简体中文](README.md) · **English**
 
@@ -11,11 +11,11 @@
 Connect with a subscription API key or device sign-in.
 Use Kimi models, web search, and usage information inside DeepSeek Harness without a separate pay-as-you-go Open Platform key.
 
-> **Fork note:** This repository is a fork of [BaronCyrus/dsh-kimi-subscription](https://github.com/BaronCyrus/dsh-kimi-subscription) v1.8.0 under the MIT license; the upstream repository is https://github.com/BaronCyrus/dsh-kimi-subscription. This fork keeps the original Kimi subscription features and adds two API-key-only subscription vendors, ZCode (Z.AI / BigModel GLM Coding Plan) and MiniMax (M Plan, formerly Token Plan), with no OAuth or device sign-in.
+> **Fork note:** This repository, `dsh-multi-subscription`, is a fork of [BaronCyrus/dsh-kimi-subscription](https://github.com/BaronCyrus/dsh-kimi-subscription) v1.8.0 under the MIT license; the upstream repository is https://github.com/BaronCyrus/dsh-kimi-subscription. This fork keeps the original Kimi subscription features and adds two API-key-only subscription vendors, ZCode (Z.AI / BigModel GLM Coding Plan) and MiniMax (M Plan, formerly Token Plan), with no OAuth or device sign-in.
 
 [![CI](https://github.com/BaronCyrus/dsh-kimi-subscription/actions/workflows/ci.yml/badge.svg)](https://github.com/BaronCyrus/dsh-kimi-subscription/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/dsh-kimi-subscription?logo=npm&label=npm)](https://www.npmjs.com/package/dsh-kimi-subscription)
-[![Total npm downloads](https://img.shields.io/npm/dt/dsh-kimi-subscription?logo=npm&label=total%20downloads)](https://www.npmjs.com/package/dsh-kimi-subscription)
+[![npm](https://img.shields.io/npm/v/dsh-multi-subscription?logo=npm&label=npm)](https://www.npmjs.com/package/dsh-multi-subscription)
+[![Total npm downloads](https://img.shields.io/npm/dt/dsh-multi-subscription?logo=npm&label=total%20downloads)](https://www.npmjs.com/package/dsh-multi-subscription)
 [![MIT](https://img.shields.io/badge/license-MIT-111111.svg)](LICENSE)
 [![Star](https://img.shields.io/github/stars/BaronCyrus/dsh-kimi-subscription?style=flat&logo=github&label=Star)](https://github.com/BaronCyrus/dsh-kimi-subscription/stargazers)
 
@@ -49,10 +49,10 @@ You need **DeepSeek Harness** and an active **Kimi Code subscription**. For DSH 
 Open the desktop application's **Plugins** page, click **Add plugin**, and enter this as the **package name or address**:
 
 ```text
-dsh-kimi-subscription
+dsh-multi-subscription
 ```
 
-Choose the **official** install source, then click **Install**. The same field also accepts a GitHub repository address or an absolute path to a local plugin directory; to pin a version, enter `dsh-kimi-subscription@1.8.0`.
+Choose the **official** install source, then click **Install**. The same field also accepts a GitHub repository address or an absolute path to a local plugin directory; to pin a version, enter `dsh-multi-subscription@1.8.0`.
 
 Then **manually restart the desktop application** — it reports that changes take effect on the next launch, and refreshing the page alone does not reload the plugin inside the Host process.
 
@@ -81,9 +81,9 @@ Choose a model your subscription can use from the **Kimi subscription** group, t
 
 The **Plugins** page shows the installed state and version, and is also where you enable, disable, or uninstall.
 
-The install source can be switched next to it; to pin a version, put `dsh-kimi-subscription@<version>` straight into **package name or address**. For offline or audited setups, download `dsh-kimi-subscription-1.8.0.tgz` from [GitHub Releases](https://github.com/BaronCyrus/dsh-kimi-subscription/releases/latest) and install from that file's absolute path instead.
+The install source can be switched next to it; to pin a version, put `dsh-multi-subscription@<version>` straight into **package name or address**. For offline or audited setups, download `dsh-multi-subscription-1.8.0.tgz` from [GitHub Releases](https://github.com/BaronCyrus/dsh-kimi-subscription/releases/latest) and install from that file's absolute path instead.
 
-**For non-desktop profiles only:** `dsh plugin --profile <name> add dsh-kimi-subscription@latest` works for a scratch profile. Do not use it for `desktop` — the CLI refuses it outright (`profile "desktop" is managed exclusively by the Electron application`). Use the Plugins page for the desktop app.
+**For non-desktop profiles only:** `dsh plugin --profile <name> add dsh-multi-subscription@latest` works for a scratch profile. Do not use it for `desktop` — the CLI refuses it outright (`profile "desktop" is managed exclusively by the Electron application`). Use the Plugins page for the desktop app.
 
 Details are in [Installation and compatibility](docs/guide.en.md#installation-and-compatibility).
 
@@ -119,7 +119,7 @@ Quick links: [Sign-in and credentials](docs/guide.en.md#sign-in-and-credentials)
 
 ## Update and uninstall
 
-> **Upgrading from 1.3.9 or earlier:** install `dsh-kimi-subscription@1.8.0` on the Plugins page instead of clicking **Update plugin** in the old settings card. The old button bypasses pnpm's release-age policy: if the version it installs is less than 24 hours old, the profile refuses every other plugin install until that version is 24 hours old. After the install and a restart, the button is the fixed one, and later updates can use it.
+> **Upgrading from 1.3.9 or earlier:** install `dsh-multi-subscription@1.8.0` on the Plugins page instead of clicking **Update plugin** in the old settings card. The old button bypasses pnpm's release-age policy: if the version it installs is less than 24 hours old, the profile refuses every other plugin install until that version is 24 hours old. After the install and a restart, the button is the fixed one, and later updates can use it.
 
 **Update:** open **Settings → Kimi subscription → Update plugin**. It installs the exact version into the `desktop` profile with DSH's bundled pnpm and reads the version back from `package.json`, so a command that installed nothing never reads as success. The install keeps pnpm's release-age policy instead of overriding it: by default pnpm installs the version at once and records it in the profile's `minimumReleaseAgeExclude`; under a stricter pnpm policy the button says when the update can run. Manual recovery steps are in [Updates and cleanup](docs/guide.en.md#updates-and-cleanup).
 

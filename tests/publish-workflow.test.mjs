@@ -13,5 +13,7 @@ test('npm publish workflow is set up for trusted publishing provenance', async (
   assert.doesNotMatch(workflow, /NODE_AUTH_TOKEN\s*:/)
   assert.doesNotMatch(workflow, /--provenance/)
   assert.match(workflow, /if \(!exchange\.ok\) process\.exitCode = 1/)
+  assert.match(workflow, /\/oidc\/token\/exchange\/package\/dsh-multi-subscription'/)
+  assert.doesNotMatch(workflow, /dsh-kimi-subscription/)
   assert.doesNotMatch(workflow, /exchange\.(?:text|json|arrayBuffer)\(/)
 })

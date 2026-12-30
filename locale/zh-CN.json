@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Kimi 订阅",
-    "description": "在 DSH 中使用 Kimi Code 会员。登录即可选模型、查额度和联网搜索，无需 API Key。"
+    "title": "多厂商订阅",
+    "description": "在 DSH 中使用 Kimi Code、ZCode 与 MiniMax 订阅：连接各厂商后即可选择模型、查看额度并使用网页搜索。"
   }
 }

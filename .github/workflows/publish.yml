@@ -83,7 +83,7 @@ jobs:
           const payload = JSON.parse(Buffer.from(body.value.split('.')[1], 'base64url').toString())
           const claims = ['repository', 'workflow_ref', 'environment']
           for (const key of claims) console.log(`${key}=${payload[key] ?? ''}`)
-          const exchange = await fetch('https://registry.npmjs.org/-/npm/v1/oidc/token/exchange/package/dsh-kimi-subscription', {
+          const exchange = await fetch('https://registry.npmjs.org/-/npm/v1/oidc/token/exchange/package/dsh-multi-subscription', {
             method: 'POST',
             headers: { Authorization: `Bearer ${body.value}` },
           })
