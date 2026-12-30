@@ -10,7 +10,7 @@ This file governs the entire `dsh-multi-subscription` repository. Use it wheneve
 - Model group display names: `Kimi subscription`, `ZCode subscription`, `MiniMax subscription`
 - Owner's canonical local checkout: `/Volumes/M.2/WorkSpace/dsh-kimi-subscription`
 - On another machine, treat the Git repository root as the canonical checkout.
-- Fork: this checkout, `dsh-multi-subscription`, is a fork of `BaronCyrus/dsh-kimi-subscription` v1.8.0 (MIT), upstream `https://github.com/BaronCyrus/dsh-kimi-subscription`. It keeps the Kimi subscription vendor unchanged and adds the API-key-only `zcode-subscription` and `minimax-subscription` vendors.
+- Fork: this checkout, `dsh-multi-subscription`, is a fork of `BaronCyrus/dsh-kimi-subscription` v1.8.0 (MIT), upstream `https://github.com/BaronCyrus/dsh-kimi-subscription`. It keeps the Kimi subscription vendor unchanged and adds the `zcode-subscription` and `minimax-subscription` vendors.
 
 Do not edit the obsolete copy under `ClaudeLession`. On the owner's machine, the `web` profile intentionally uses a local `link:` to this WorkSpace checkout for iteration. Preserve that link unless the user explicitly asks to replace it with an npm-installed version.
 
@@ -20,7 +20,7 @@ Do not edit the obsolete copy under `ClaudeLession`. On the owner's machine, the
 - Host code belongs in `src/index.js` and supporting Host modules.
 - Browser UI belongs in `src/client.jsx` and is built through the DSH client module wrapper in `tsdown.config.mjs`.
 - The subscription route must remain separate from generic `kimi-coding` and Kimi Open Platform routes.
-- The API-key-only vendors (`zcode-subscription`, `minimax-subscription`) follow the same isolation: each has its own provider id, DSH credential reference, settings section, composer entry, loopback RPC channel, region-aware model/usage hosts, and usage reader. They have no OAuth or device sign-in, and never fall back to an environment or pay-as-you-go key.
+- The added vendors follow the same isolation: each has its own provider id, DSH credential reference, settings section, composer entry, loopback RPC channel, region-aware model/usage hosts, and usage reader. ZCode is API-key-only. MiniMax also supports account device sign-in with OAuth token refresh; neither vendor falls back to an environment or pay-as-you-go key.
 - Never introduce a silent fallback to another provider or paid API.
 - Kimi Code subscriptions are for interactive use. Do not add batch automation, resale, or service-repackaging features.
 - The in-plugin update installs under the profile's own pnpm release-age policy. Never pass `--config.minimumReleaseAge` or edit `minimumReleaseAgeExclude` from the plugin. Bypassing the policy leaves a lockfile entry pnpm later rejects, and pnpm then refuses every plugin install in that profile until the version is 24 hours old. pnpm records an exact version it accepts early itself; a version it holds back is reported as pending.
@@ -31,7 +31,7 @@ Do not edit the obsolete copy under `ClaudeLession`. On the owner's machine, the
 - Do not read or display npm configuration files or credential values. `npm whoami` and sanitized token metadata are acceptable when required for a release.
 - Credentials and provider usage requests must remain Host-side.
 - Browser RPC must remain loopback-authorized and return only minimal owned JSON projections.
-- Keep OAuth verification URLs restricted to official Kimi HTTPS origins.
+- Keep OAuth verification URLs restricted to official Kimi or MiniMax HTTPS origins for their respective vendors.
 - Keep usage requests bounded by a timeout and configured with `redirect: 'error'`.
 - Preserve unrelated DSH plugins, profiles, sessions, settings, and credentials.
 - Do not start, stop, or restart DSH without explicit user permission.
@@ -46,15 +46,18 @@ Do not edit the obsolete copy under `ClaudeLession`. On the owner's machine, the
 
 ## Module map
 
-- `src/index.js`: Host entry. Registers the Kimi subscription adapter and search providers, plus the `zcode-subscription` and `minimax-subscription` adapters, auth services, usage readers, retry policies, and loopback account channels (`/kimi-subscription`, `/zcode-subscription`, `/minimax-subscription`).
-- `src/vendor-credential.js`: Shared `DshApiKeyCredentialStore` (adapts DSH's managed credential service to pi-ai's typed store) and `createApiKeyRpcHandler` (maps `status`, `api-key/set`, `logout`, and `usage` endpoints with fixed browser-safe errors) for API-key-only vendors. `LEGAL_API_KEY` is the same printable-ASCII rule Kimi Code uses.
+- `src/index.js`: Host entry. Registers the Kimi subscription adapter and search providers, plus the `zcode-subscription` and `minimax-subscription` adapters, auth services, usage readers, retry policies, and loopback account channels (`/kimi-subscription`, `/zcode-subscription`, `/minimax-subscription`), plus the DeepSeek API balance channel (`/deepseek-api-balance`).
+- `src/vendor-credential.js`: Shared `DshApiKeyCredentialStore` (adapts DSH's managed credential service to pi-ai's typed store) and `createApiKeyRpcHandler` (maps `status`, `api-key/set`, `logout`, and `usage` endpoints with fixed browser-safe errors) shared by the added vendors. `LEGAL_API_KEY` is the same printable-ASCII rule Kimi Code uses.
 - `src/vendor-usage.js`: Shared cached, single-flight usage reader (`createVendorUsageReader`); cache TTL 60 s, request timeout 15 s, `redirect: 'error'`, fixed error strings.
 - `src/zcode-subscription.js`: ZCode (`zcode-subscription`, `ZCode subscription`) provider, auth service, usage reader/parser, regions, and GLM Coding Plan catalog expansion (`glm-5.4`, `glm-5.3`, `glm-5.3-flash`, `glm-5`, `glm-4.6`).
-- `src/minimax-subscription.js`: MiniMax (`minimax-subscription`, `MiniMax subscription`) provider, auth service, usage reader/parser, regions, and M Plan catalog expansion (`MiniMax-M4`, `MiniMax-M3.1-Flash`, `MiniMax-M3`). M Plan keys are sent as `Authorization: Bearer`.
+- `src/minimax-subscription.js`: MiniMax (`minimax-subscription`, `MiniMax subscription`) provider, auth service, usage reader/parser, regions, and M Plan catalog expansion (`MiniMax-M4`, `MiniMax-M3.1-Flash`, `MiniMax-M3`). M Plan keys and account access tokens are sent as `Authorization: Bearer`.
+- `src/minimax-oauth.js`: MiniMax account device authorization, token refresh, and `toAuth` using the official MiniMax CLI's public client, PKCE S256, and `openid profile coding_plan` scope.
+- `src/minimax-login.js`: Host-side MiniMax login session coordinator; the browser receives only the user code, an allowlisted official authorization URL, and fixed failure reasons.
 - `src/client-vendors.js`: Browser-side vendor identities (`ZCODE_VENDOR`, `MINIMAX_VENDOR`), localized copy for the new settings sections and composer entries, and pure payload helpers (`apiKeySetPayload`, `normalizeRegion`, `normalizePlanType`, `formatPlanTypeLine`); imported by `src/client.jsx` and the offline tests.
-- `src/client-wallet.js`: Pure constants, zh/en copy, and formatting helpers (`formatWallet`, `formatWallets`) for the DeepSeek account wallet composer entry; imported by `src/client.jsx` and the offline tests without loading React or the host.
-- `src/client.jsx`: Browser half. Registers settings sections `Kimi subscription`, `ZCode subscription`, and `MiniMax subscription` (ids `kimi-subscription`, `zcode-subscription`, `minimax-subscription`) and composer entries `kimi-subscription-usage`, `zcode-subscription-usage`, `minimax-subscription-usage`. When the optional `remote:account` and `accountUi` services exist, it also registers `deepseek-account-balance` (order 19, namespace `settings.deepseekWallet`) showing the DeepSeek account wallet only while the session model routes through `deepseek-account`.
-- Vendor and wallet tests: `tests/zcode-subscription.test.mjs`, `tests/minimax-subscription.test.mjs`, `tests/client-vendors.test.mjs`, and `tests/client-wallet.test.mjs`. Host-level tests (`tests/plugin-integration.test.mjs`, `tests/connection-compat.test.mjs`, `tests/retry-policy.test.mjs`, `tests/package-contract.test.mjs`) also cover the added vendors.
+- `src/deepseek-balance.js`: Host-side DeepSeek API balance reader and `/deepseek-api-balance` RPC. Creation never accesses credentials; a refresh resolves `DEEPSEEK_API_KEY`, calls only `https://api.deepseek.com/user/balance` with a 15 s timeout and `redirect: 'error'`, and returns only recharge/bonus projections.
+- `src/client-wallet.js`: Pure constants, zh/en copy, and formatting helpers (`formatWallet`, `formatWallets`) for the DeepSeek account and API wallet composer entries; imported by `src/client.jsx` and the offline tests without loading React or the host.
+- `src/client.jsx`: Browser half. Registers settings sections `Kimi subscription`, `ZCode subscription`, and `MiniMax subscription` (ids `kimi-subscription`, `zcode-subscription`, `minimax-subscription`) and composer entries `kimi-subscription-usage`, `zcode-subscription-usage`, `minimax-subscription-usage`. It registers `deepseek-api-balance` (order 19) for the `deepseek-official` route without requiring account services. When the optional `remote:account` and `accountUi` services exist, it also registers `deepseek-account-balance` (order 19, namespace `settings.deepseekWallet`) showing the DeepSeek account wallet only while the session model routes through `deepseek-account`.
+- Vendor and wallet tests: `tests/zcode-subscription.test.mjs`, `tests/minimax-subscription.test.mjs`, `tests/minimax-oauth.test.mjs`, `tests/client-vendors.test.mjs`, `tests/deepseek-balance.test.mjs`, and `tests/client-wallet.test.mjs`. Host-level tests (`tests/plugin-integration.test.mjs`, `tests/connection-compat.test.mjs`, `tests/retry-policy.test.mjs`, `tests/package-contract.test.mjs`) also cover the added vendors.
 - `lib/` is generated from `src/` by `pnpm run build`; edit `src/` only and never hand-edit `lib/index.js` or `lib/client.js`.
 
 ## Subscription vendors
@@ -70,11 +73,12 @@ Hosts contacted by the new vendors:
 - ZCode `mainland-cn` (default): model API `https://open.bigmodel.cn/api/coding/paas/v4`, quota `https://open.bigmodel.cn/api/monitor/usage/quota/limit`.
 - ZCode `global`: model API `https://api.z.ai/api/coding/paas/v4`, quota `https://api.z.ai/api/monitor/usage/quota/limit`.
 - MiniMax `mainland-cn` (default): model API `https://api.minimax.cn/anthropic`, quota `https://api.minimax.cn/backend/account/token_plan/remains_percent`.
-- MiniMax `global`: model API `https://api.minimax.io/anthropic`, quota `https://api.minimax.io/backend/account/token_plan/remains_percent`. pi-ai's legacy catalog host `api.minimaxi.com` is accepted only as an input base URL and rewritten to the region's current host; the plugin itself contacts only `api.minimax.cn` and `api.minimax.io`.
+- MiniMax `global`: model API `https://api.minimax.io/anthropic`, quota `https://api.minimax.io/backend/account/token_plan/remains_percent`. pi-ai's legacy catalog host `api.minimaxi.com` is accepted as an input base URL and rewritten to the region's current host for API-key requests.
+- MiniMax account sign-in uses `https://account.minimaxi.com` (`mainland-cn`) or `https://account.minimax.io` (`global`). Its `resource_url` is accepted only for the allowlisted API origins `https://api.minimax.cn`, `https://api.minimax.io`, and `https://api.minimaxi.com`; otherwise requests use the region's fixed host. Account sign-in reads quota from `/v1/token_plan/remains` on that origin.
 
-Each stored credential's region selects the host for both model and usage requests, and the plugin never retries the other region's host. ZCode usage sends the API key as plain `authorization` (no Bearer prefix); MiniMax model and usage requests send `Authorization: Bearer`. When organization and project are both stored for ZCode, the quota request adds `bigmodel-organization`, `bigmodel-project`, and `?type=1|2` (default `2` for an unset plan type).
+Each stored credential's region selects the host for both model and usage requests, and the plugin never retries the other region's host. ZCode usage sends the API key as plain `authorization` (no Bearer prefix); MiniMax model and usage requests send `Authorization: Bearer`. MiniMax stores either an API key or an OAuth credential, replaces it only after a token is issued, and refreshes OAuth tokens before expiry. When organization and project are both stored for ZCode, the quota request adds `bigmodel-organization`, `bigmodel-project`, and `?type=1|2` (default `2` for an unset plan type).
 
-The DeepSeek account wallet entry adds no host route and contacts no new host: it reads the signed-in account's balance through the host's own `remote.account.getBalance(clientMetadata)` Remote, with metadata from `accountUi.clientMetadata`. It is registered only when both optional services exist and never changes the Kimi, ZCode, or MiniMax slot ids, orders, or behavior.
+The DeepSeek account wallet entry adds no host route and contacts no new host: it reads the signed-in account's balance through the host's own `remote.account.getBalance(clientMetadata)` Remote, with metadata from `accountUi.clientMetadata`, and is registered only when both optional services exist. The separate `deepseek-api-balance` entry reads `https://api.deepseek.com/user/balance` with the Host-resolved `DEEPSEEK_API_KEY` through `/deepseek-api-balance`; the API key and raw upstream response never reach the browser. Neither entry changes Kimi, ZCode, or MiniMax behavior.
 
 ## Required validation
 

@@ -18,8 +18,8 @@ export function trimmedOptionalString(value, message) {
 }
 
 /**
- * Adapt DSH's managed string credential service to pi-ai's typed store for an
- * API-key-only subscription vendor. Each vendor supplies its own credential
+ * Adapt DSH's managed string credential service to pi-ai's typed store for a
+ * subscription vendor. Each vendor supplies its own credential
  * normalizer so only the fields that vendor owns can be persisted.
  */
 export class DshApiKeyCredentialStore {
@@ -129,12 +129,12 @@ export class DshApiKeyCredentialStore {
   }
 }
 
-const ok = value => ({ ok: true, value })
-const badRequest = message => ({
+export const ok = value => ({ ok: true, value })
+export const badRequest = message => ({
   ok: false,
   error: { code: 'bad-request', message, details: { issues: [] } },
 })
-const asObject = value => value !== null && typeof value === 'object' && !Array.isArray(value) ? value : {}
+export const asObject = value => value !== null && typeof value === 'object' && !Array.isArray(value) ? value : {}
 
 /**
  * Map one loopback account channel of an API-key-only subscription vendor onto

@@ -11,12 +11,13 @@ import * as currentConnection from '@deepseek-ai/dsh-client-connection'
 import { load } from 'js-yaml'
 import { CHANNEL, PROVIDER } from '../src/constants.js'
 import * as kimiPlugin from '../src/index.js'
+import { DEEPSEEK_API_CHANNEL } from '../src/deepseek-balance.js'
 import { MINIMAX_CHANNEL } from '../src/minimax-subscription.js'
 import { ZCODE_CHANNEL } from '../src/zcode-subscription.js'
 import * as legacyConnection from 'connection-legacy'
 
 const bundle = load(await readFile(new URL('../cordis.patch.yml', import.meta.url), 'utf8'))
-const CHANNELS = [CHANNEL, ZCODE_CHANNEL, MINIMAX_CHANNEL]
+const CHANNELS = [CHANNEL, ZCODE_CHANNEL, MINIMAX_CHANNEL, DEEPSEEK_API_CHANNEL]
 
 // The service the official connection row reads trustedHosts from. dsh web and
 // desktop share that row; DSH 0.2.1 renamed the service.

@@ -33,6 +33,7 @@ test('new vendor identities and slot registrations match the fixed contract', as
       displayName: ZCODE_VENDOR.displayName,
       namespace: ZCODE_VENDOR.namespace,
       hasApiKeyMetadata: ZCODE_VENDOR.hasApiKeyMetadata,
+      hasDeviceLogin: ZCODE_VENDOR.hasDeviceLogin,
     },
     {
       provider: 'zcode-subscription',
@@ -40,6 +41,7 @@ test('new vendor identities and slot registrations match the fixed contract', as
       displayName: 'ZCode subscription',
       namespace: 'settings.zcodeSubscription',
       hasApiKeyMetadata: true,
+      hasDeviceLogin: false,
     },
   )
   assert.deepEqual(
@@ -49,6 +51,7 @@ test('new vendor identities and slot registrations match the fixed contract', as
       displayName: MINIMAX_VENDOR.displayName,
       namespace: MINIMAX_VENDOR.namespace,
       hasApiKeyMetadata: MINIMAX_VENDOR.hasApiKeyMetadata,
+      hasDeviceLogin: MINIMAX_VENDOR.hasDeviceLogin,
     },
     {
       provider: 'minimax-subscription',
@@ -56,6 +59,7 @@ test('new vendor identities and slot registrations match the fixed contract', as
       displayName: 'MiniMax subscription',
       namespace: 'settings.minimaxSubscription',
       hasApiKeyMetadata: false,
+      hasDeviceLogin: true,
     },
   )
   const client = await text('src/client.jsx')
@@ -108,6 +112,10 @@ test('new locale namespaces provide complete zh and en copy with vendor-specific
     assert.match(minimax.intro, /Token Plan/u)
     assert.equal('zcodeHeadersHint' in minimax, false)
     assert.equal('organizationLine' in minimax, false)
+    for (const key of ['methodOauth', 'or', 'deviceLogin', 'deviceHint', 'openLogin', 'waiting', 'cancel', 'failedDenied', 'failedExpired', 'failedExchange', 'failedResponse', 'failedNetwork', 'failedUnreachable']) {
+      assert.ok(typeof minimax[key] === 'string' && minimax[key].length > 0, `minimax ${language} ${key}`)
+      assert.equal(key in zcode, false, `zcode ${language} must not offer ${key}`)
+    }
   }
 })
 
@@ -149,7 +157,7 @@ test('plan level is rendered only for known ZCode plan types', () => {
   assert.equal(formatPlanTypeLine(3, t), undefined)
 })
 
-test('vendor section is API-key only and sends the fixed RPC payloads without leaking the key', async () => {
+test('vendor section gates account sign-in by vendor and never exposes credentials', async () => {
   const client = await text('src/client.jsx')
   const start = client.indexOf('function VendorSection')
   const end = client.indexOf('function KimiSection')
@@ -161,8 +169,15 @@ test('vendor section is API-key only and sends the fixed RPC payloads without le
   assert.match(section, /type="password"/u)
   assert.match(section, /vendor\.hasApiKeyMetadata \?/u)
   assert.match(section, /setError\('failed'\)/u)
-  assert.match(section, /t\(error\)/u)
-  assert.doesNotMatch(section, /login\/|device|oauth/iu)
+  assert.match(section, /t\(failureText\)/u)
+  assert.match(section, /vendor\.hasDeviceLogin/u)
+  assert.match(section, /call\('login\/start', \{ region \}\)/u)
+  assert.match(section, /call\('login\/status', \{ id: flow.id \}\)/u)
+  assert.match(section, /call\('login\/cancel', \{ id: flow.id \}\)/u)
+  assert.match(section, /readLoginProgress/u)
+  assert.match(section, /flow\.deviceCode\?\.userCode/u)
+  assert.match(section, /flow\.deviceCode\?\.verificationUri/u)
+  assert.match(section, /account\?\.method === 'oauth' \? t\('methodOauth'\) : t\('methodApiKey'\)/u)
   assert.doesNotMatch(section, /\.message\b/u)
   assert.match(section, /<UsageCard call=\{call\} t=\{t\} planLabel=\{planLabel\} \/>/u)
   assert.match(section, /formatPlanTypeLine\(account\?\.planType, t\)/u)

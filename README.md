@@ -11,7 +11,7 @@
 通过订阅 API Key 或设备登录连接 Kimi Code。
 模型选择、网页搜索和额度查询集成在 DeepSeek Harness，无需另配 Open Platform 按量计费密钥。
 
-> **Fork 说明：** 本仓库 `dsh-multi-subscription` 是 [BaronCyrus/dsh-kimi-subscription](https://github.com/BaronCyrus/dsh-kimi-subscription) v1.8.0 的 fork，沿用 MIT 许可，上游仓库为 https://github.com/BaronCyrus/dsh-kimi-subscription。本 fork 完整保留原有 Kimi 订阅功能，并新增 ZCode（Z.AI / BigModel GLM Coding Plan）与 MiniMax（M Plan，原 Token Plan）两个仅支持订阅 API Key 的厂商（无 OAuth、无设备登录）。
+> **Fork 说明：** 本仓库 `dsh-multi-subscription` 是 [BaronCyrus/dsh-kimi-subscription](https://github.com/BaronCyrus/dsh-kimi-subscription) v1.8.0 的 fork，沿用 MIT 许可，上游仓库为 https://github.com/BaronCyrus/dsh-kimi-subscription。本 fork 完整保留原有 Kimi 订阅功能，并新增 ZCode（Z.AI / BigModel GLM Coding Plan）与 MiniMax（M Plan，原 Token Plan）；ZCode 仅支持订阅 API Key，MiniMax 还支持账号设备登录。
 
 [![CI](https://github.com/BaronCyrus/dsh-kimi-subscription/actions/workflows/ci.yml/badge.svg)](https://github.com/BaronCyrus/dsh-kimi-subscription/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/dsh-multi-subscription?logo=npm&label=npm)](https://www.npmjs.com/package/dsh-multi-subscription)
@@ -31,12 +31,12 @@
 | **两种连接方式** | 使用 Kimi Code 订阅 API Key，或在设置页发起设备登录；OAuth 支持自动刷新 |
 | **国内站与国际站** | 连接时选会员所在的站点：国内站 kimi.com 或国际站 kimi.ai；模型、搜索、额度和登录都走这个站点 |
 | **订阅网页搜索** | 默认保持原有搜索设置，可选择按模型自动路由或使用 Kimi 搜索 |
-| **额度一眼可见** | 设置页查看用量、重置时间与服务端返回的加量包余额；输入框显示紧凑余量，选中 DeepSeek 账户路由时显示账号钱包余额 |
+| **额度一眼可见** | 设置页查看用量、重置时间与服务端返回的加量包余额；输入框显示紧凑余量，选中 DeepSeek 账户或 DeepSeek API 路由时显示对应余额 |
 | **设置内检查更新** | 查看当前与最新版本；支持的 npm 安装可直接更新，本地开发安装另行提示 |
 | **清晰的凭据边界** | 凭据由 DSH Host 管理，不通过浏览器 RPC 返回；订阅失败不会偷偷切换到其他付费模型路由 |
 | **ZCode 订阅** | 在 `ZCode subscription` 分组选择 GLM Coding Plan 模型（`glm-5.4`、`glm-5.3`、`glm-5.3-flash`、`glm-5`、`glm-4.6`）；仅用订阅 API Key，可选国内站 bigmodel.cn 或国际站 z.ai |
-| **MiniMax 订阅** | 在 `MiniMax subscription` 分组选择 M Plan（原 Token Plan）模型（`MiniMax-M4`、`MiniMax-M3.1-Flash`、`MiniMax-M3`）；仅用订阅 API Key，可选国内站或国际站 |
-| **仅 API Key 的新厂商** | ZCode 与 MiniMax 都不提供 OAuth 或设备登录；各自使用独立的 DSH Host 凭据，不读取按量计费密钥 |
+| **MiniMax 订阅** | 在 `MiniMax subscription` 分组选择 M Plan（原 Token Plan）模型（`MiniMax-M4`、`MiniMax-M3.1-Flash`、`MiniMax-M3`）；使用订阅 API Key 或 MiniMax 账号设备登录，可选国内站或国际站 |
+| **独立的订阅凭据** | ZCode 仅使用订阅 API Key；MiniMax 还支持账号设备登录与令牌自动刷新。各自使用独立的 DSH Host 凭据，不读取按量计费密钥 |
 
 <a id="快速开始"></a>
 
@@ -44,7 +44,7 @@
 
 先准备好 **DeepSeek Harness** 和可用的 **Kimi Code 订阅**。尚未安装 DSH，可查看 [DSH 官方说明](https://github.com/deepseek-ai/deepseek-harness#run)。兼容范围与验证记录见 [使用指南](docs/guide.zh-CN.md#安装与兼容性)。
 
-**已升级到 DSH 0.4.0-rc.1 的用户**请安装插件 v1.8.0 或更高版本。DSH 会在启动时跳过旧版插件。
+**已升级到 DSH 0.4.0-rc.1 的用户**请安装插件 v0.1.0 或更高版本。DSH 会在启动时跳过旧版插件。
 
 ### 1. 安装插件
 
@@ -54,7 +54,7 @@
 dsh-multi-subscription
 ```
 
-在**安装源**中选择**官方源**，然后点击**安装**。同一个输入框也接受 GitHub 仓库地址和本机插件目录的绝对路径；需要固定版本时填入 `dsh-multi-subscription@1.8.0`。
+在**安装源**中选择**官方源**，然后点击**安装**。同一个输入框也接受 GitHub 仓库地址和本机插件目录的绝对路径；需要固定版本时填入 `dsh-multi-subscription@0.1.0`。
 
 完成后**手动重启桌面应用** —— 应用自身会提示「更改将在下次启动生效」，仅刷新页面不会重新加载 Host 中的插件。
 
@@ -74,7 +74,9 @@ dsh-multi-subscription
 
 **用量页面请求头（可选）。** 组织、项目和套餐级别用于 BigModel 团队套餐，可从 `bigmodel.cn` 用量页面的请求头中获取。套餐级别为 `1`（个人）或 `2`（团队）。**组织和项目同时填写后**，额度请求才会带上 `bigmodel-organization`、`bigmodel-project` 请求头和 `?type=` 参数；只填其中一项不会发送。两者都填写且未指定套餐级别时，按 `2`（团队）查询。
 
-**MiniMax。** 打开 **设置 → MiniMax 订阅**，先选 **MiniMax 站点**：国内站（默认）或国际站，再填入 MiniMax M Plan（原 Token Plan）的**订阅 API Key** 并点击**连接**。国内站模型 API 为 `https://api.minimax.cn/anthropic`、额度接口为 `https://api.minimax.cn/backend/account/token_plan/remains_percent`；国际站对应 `https://api.minimax.io/anthropic` 与 `https://api.minimax.io/backend/account/token_plan/remains_percent`。
+**MiniMax。** 打开 **设置 → MiniMax 订阅**，先选 **MiniMax 站点**：国内站（默认）或国际站，再填入 MiniMax M Plan（原 Token Plan）的**订阅 API Key** 并点击**连接**，或点击**使用 MiniMax 账号登录**并按页面提示授权。账号登录国内站使用 `account.minimaxi.com`，国际站使用 `account.minimax.io`，访问令牌会自动刷新。
+
+MiniMax API Key 的模型与额度请求仍发往所选站点的固定地址；账号登录使用授权服务器返回且通过白名单校验的 MiniMax API 主机，额度接口为 `/v1/token_plan/remains`。同一时刻只保存一种 MiniMax 凭据，登录成功才替换，取消或失败不影响已保存的连接。
 
 **选择模型。** 连接后，在模型选择器的 **ZCode subscription** 分组选择 `glm-5.4`、`glm-5.3`、`glm-5.3-flash`、`glm-5`、`glm-4.6`，或在 **MiniMax subscription** 分组选择 `MiniMax-M4`、`MiniMax-M3.1-Flash`、`MiniMax-M3`。与 Kimi 一样，能在列表里看到模型不代表账号一定具备调用权限。要换站点，先断开再重新连接。
 
@@ -83,7 +85,7 @@ dsh-multi-subscription
 
 在桌面应用的**插件**页可以看到已安装状态与版本，也可以在那里启用、停用或卸载。
 
-安装完成后在**安装源**旁可以切换镜像源；需要固定版本时把 `dsh-multi-subscription@<version>` 直接填进**包名或地址**。离线或需要审计时，从 [GitHub Releases](https://github.com/BaronCyrus/dsh-kimi-subscription/releases/latest) 下载 `dsh-multi-subscription-1.8.0.tgz`，改用该文件的绝对路径安装。
+安装完成后在**安装源**旁可以切换镜像源；需要固定版本时把 `dsh-multi-subscription@<version>` 直接填进**包名或地址**。离线或需要审计时，从 [GitHub Releases](https://github.com/BaronCyrus/dsh-kimi-subscription/releases/latest) 下载 `dsh-multi-subscription-0.1.0.tgz`，改用该文件的绝对路径安装。
 
 **仅用于其它 profile：** `dsh plugin --profile <name> add dsh-multi-subscription@latest` 可用于自建 profile。不要对 `desktop` 使用它 —— CLI 会直接拒绝（`profile "desktop" is managed exclusively by the Electron application`），桌面版请走插件页。
 
@@ -100,6 +102,8 @@ dsh-multi-subscription
 使用 ZCode 或 MiniMax 订阅时，设置页会显示对应的订阅余量卡片；输入框旁在选中对应分组的模型时显示剩余百分比：ZCode 显示 5 小时、7 天和每月（`5h`、`7d`、`mo`），MiniMax 显示 5 小时和 7 天（`5h`、`7d`），没有每月窗口。两者的重置时间都在悬停提示中，每 60 秒刷新，设置页可手动刷新。
 
 当会话当前模型路由为 DeepSeek 账户（`deepseek-account`）时，输入框还会显示已登录 DeepSeek 账户的钱包余额，同时列出充值余额与赠送余额（例如 `¥1,234.50 $5.50`）；全部钱包余额为 0 时显示第一个钱包的 `¥0.00`。未登录、读取被拒绝或失败、余额状态不是 `ready` 或金额不可读时不显示任何内容，也不会用 `0` 代替。余额通过宿主的账户 Remote（`remote.account.getBalance`）读取，客户端元数据复用 `accountUi.clientMetadata`，插件不新增网络主机或宿主路由；每 60 秒刷新，切换到其他模型路由或组件卸载时停止刷新。宿主未提供 `remote:account` 或 `accountUi` 服务时，该入口不会出现。
+
+当使用 DeepSeek API（`deepseek-official` 路由）时，新增的 `deepseek-api-balance` 入口会显示当前 `DEEPSEEK_API_KEY` 对应的充值与赠送余额。Host 通过官方 `https://api.deepseek.com/user/balance` 读取，只把币种和金额经 loopback RPC 返回浏览器，不返回 API Key 或上游原始响应；每 60 秒刷新，切换路由后停止。未配置密钥或读取失败时隐藏，不以 `0` 代替。
 
 **用搜索。** 打开 **设置 → Kimi 订阅 → 网页搜索**。默认「不接管」原有搜索；需要时再启用「按模型自动路由」或「始终使用 Kimi 搜索」。同时安装 Codex 订阅插件时，先看 [搜索共存说明](docs/guide.zh-CN.md#网页搜索与-codex-共存)。
 
@@ -123,7 +127,7 @@ dsh-multi-subscription
 
 ## 更新与卸载
 
-> **从 1.3.9 或更早版本升级：** 请在插件页填写 `dsh-multi-subscription@1.8.0` 安装，不要点旧版设置页里的「更新插件」。旧按钮安装时会绕过 pnpm 的发布冷却期：装到的版本如果发布还不满 24 小时，这个 profile 在它满 24 小时之前就装不了其他插件。装好并重启后，按钮就换成了修好的版本，以后直接点即可。
+> **从 1.3.9 或更早版本升级：** 请在插件页填写 `dsh-multi-subscription@0.1.0` 安装，不要点旧版设置页里的「更新插件」。旧按钮安装时会绕过 pnpm 的发布冷却期：装到的版本如果发布还不满 24 小时，这个 profile 在它满 24 小时之前就装不了其他插件。装好并重启后，按钮就换成了修好的版本，以后直接点即可。
 
 **更新：** 打开 **设置 → Kimi 订阅 → 更新插件**。它会在 `desktop` profile 目录中用 DSH 自带的 pnpm 安装精确版本，并读回 `package.json` 确认版本真的落地。安装遵守 pnpm 的发布冷却策略，不会绕过它：默认情况下 pnpm 会直接装上新版本，并把它记进 profile 的 `minimumReleaseAgeExclude`；如果给 pnpm 配了更严格的策略，按钮会提示什么时候可以更新。失败时的手动步骤见[更新与清理](docs/guide.zh-CN.md#更新与清理)。
 

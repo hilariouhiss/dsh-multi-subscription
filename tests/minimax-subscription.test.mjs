@@ -9,21 +9,44 @@ import {
   createMinimaxUsageReader,
   DEFAULT_MINIMAX_REGION,
   DshMinimaxCredentialStore,
+  MINIMAX_API_ORIGINS,
   MINIMAX_CREDENTIAL_NAME,
   MINIMAX_DISPLAY_NAME,
   MINIMAX_PROVIDER,
   MINIMAX_REGIONS,
   MINIMAX_USAGE_URL,
+  minimaxApiOrigin,
   minimaxRegionBaseUrl,
   minimaxRegionOf,
   minimaxRegionSite,
   minimaxRegionSiteOfAuth,
   normalizeMinimaxCredential,
+  parseMinimaxTokenPlanUsage,
   parseMinimaxUsage,
   withMinimaxPlanModels,
 } from '../src/minimax-subscription.js'
 
 const iso = ms => new Date(ms).toISOString()
+
+// What the token-plan endpoint an account sign-in reads answers with.
+const TOKEN_PLAN_PAYLOAD = {
+  model_remains: [
+    { model_name: 'other', current_interval_status: 1, current_interval_remaining_percent: 1, end_time: 1 },
+    {
+      model_name: 'general',
+      current_interval_status: 1,
+      current_interval_usage_count: 20,
+      current_interval_total_count: 100,
+      current_interval_remaining_percent: 80,
+      end_time: 1796731215319,
+      current_weekly_status: 1,
+      current_weekly_usage_count: 300,
+      current_weekly_total_count: 1000,
+      weekly_end_time: 1797274352477,
+    },
+  ],
+  base_resp: { status_code: 0, status_msg: 'success' },
+}
 
 const REMAINS_PAYLOAD = {
   model_remains: [{
@@ -149,6 +172,7 @@ test('MiniMax regions validate and map current model and quota hosts', () => {
     apiOrigin: 'https://api.minimax.io',
     modelBaseUrl: 'https://api.minimax.io/anthropic',
     usageUrl: 'https://api.minimax.io/backend/account/token_plan/remains_percent',
+    accountHost: 'https://account.minimax.io',
   })
   assert.equal(minimaxRegionBaseUrl('global', 'https://api.minimaxi.com/anthropic'), 'https://api.minimax.io/anthropic')
   assert.equal(minimaxRegionBaseUrl(undefined, 'https://api.minimaxi.com/anthropic'), 'https://api.minimax.cn/anthropic')
@@ -159,11 +183,18 @@ test('MiniMax regions validate and map current model and quota hosts', () => {
   assert.equal(minimaxRegionSiteOfAuth(undefined).region, 'mainland-cn')
   assert.throws(() => minimaxRegionSiteOfAuth({ baseUrl: 'https://evil.example' }), /not recognized/u)
   assert.deepEqual(MINIMAX_REGIONS, ['mainland-cn', 'global'])
+  assert.equal(minimaxRegionSite('mainland-cn').accountHost, 'https://account.minimaxi.com')
+  assert.deepEqual(MINIMAX_API_ORIGINS, ['https://api.minimax.cn', 'https://api.minimax.io', 'https://api.minimaxi.com'])
+  assert.equal(minimaxApiOrigin('https://api.minimaxi.com'), 'https://api.minimaxi.com')
+  assert.equal(minimaxApiOrigin('https://api.minimax.io/some/path'), 'https://api.minimax.io')
+  for (const value of [undefined, '', 'not a url', 'http://api.minimax.cn', 'https://evil.example', 'https://api.minimax.cn.evil.example', 'https://user:pass@api.minimax.cn']) {
+    assert.equal(minimaxApiOrigin(value), undefined, String(value))
+  }
   assert.equal(MINIMAX_USAGE_URL, 'https://api.minimax.cn/backend/account/token_plan/remains_percent')
   assert.doesNotMatch(MINIMAX_USAGE_URL, /\/v1\/(?:token_plan|api\/openplatform)/u)
 })
 
-test('MiniMax provider keeps its identity, M Plan catalog, and API-key-only auth', async () => {
+test('MiniMax provider keeps its identity, M Plan catalog, and subscription auth', async () => {
   const provider = createMinimaxSubscriptionProvider()
   assert.equal(provider.id, MINIMAX_PROVIDER)
   assert.equal(provider.name, MINIMAX_DISPLAY_NAME)
@@ -197,6 +228,11 @@ test('MiniMax provider keeps its identity, M Plan catalog, and API-key-only auth
   assert.equal(await resolve(undefined), undefined)
   assert.equal(provider.auth.apiKey.name, 'MiniMax CN API key')
   assert.equal(typeof provider.auth.apiKey.login, 'function')
+
+  const oauth = { name: 'MiniMax (subscription)' }
+  const withOauth = createMinimaxSubscriptionProvider({ oauth })
+  assert.deepEqual(Object.keys(withOauth.auth), ['apiKey', 'oauth'])
+  assert.equal(withOauth.auth.oauth, oauth)
 })
 
 test('missing MiniMax M Plan models are synthesized from the M3 catalog entry', () => {
@@ -310,7 +346,11 @@ test('MiniMax credentials validate the key, store optional region, and ignore ZC
 test('MiniMax stored credentials are validated on read and drop ZCode metadata', async () => {
   for (const [raw, pattern] of [
     ['not json minimax-secret-key', /malformed credential JSON/u],
-    [JSON.stringify({ type: 'oauth', key: 'ok-key' }), /unsupported credential type/u],
+    [JSON.stringify({ type: 'session', key: 'ok-key' }), /unsupported credential type/u],
+    [JSON.stringify({ type: 'oauth', key: 'ok-key' }), /malformed OAuth credential/u],
+    [JSON.stringify({ type: 'oauth', access: 'access-1', expires: 1 }), /malformed OAuth credential/u],
+    [JSON.stringify({ type: 'oauth', access: 'access-1', refresh: 'refresh-1', expires: '1' }), /malformed OAuth credential/u],
+    [JSON.stringify({ type: 'oauth', access: 'access 1', refresh: 'refresh-1', expires: 1 }), /malformed OAuth credential/u],
     [JSON.stringify({ type: 'api_key', key: 'bad key' }), /malformed API key/u],
     [JSON.stringify({ type: 'api_key', key: 'ok-key', region: 'mars' }), /unknown MiniMax region/u],
   ]) {
@@ -329,6 +369,35 @@ test('MiniMax stored credentials are validated on read and drop ZCode metadata',
   await assert.rejects(() => store.read('kimi-subscription'), /does not own provider/u)
   assert.deepEqual(await store.list(), [])
   assert.equal(normalizeMinimaxCredential(undefined), undefined)
+
+  const signedIn = new DshMinimaxCredentialStore(memoryCredentials(JSON.stringify({
+    type: 'oauth',
+    access: 'access-1',
+    refresh: 'refresh-1',
+    expires: 1796731215319,
+    region: 'global',
+    origin: 'https://api.minimax.io',
+    organization: 'org',
+  })), 'MINIMAX_CREDENTIAL')
+  assert.deepEqual(await signedIn.read(MINIMAX_PROVIDER), {
+    type: 'oauth',
+    access: 'access-1',
+    refresh: 'refresh-1',
+    expires: 1796731215319,
+    region: 'global',
+    origin: 'https://api.minimax.io',
+  })
+  assert.deepEqual(await signedIn.list(), [{ providerId: MINIMAX_PROVIDER, type: 'oauth' }])
+  const unknownOrigin = new DshMinimaxCredentialStore(
+    memoryCredentials(JSON.stringify({ type: 'oauth', access: 'access-1', refresh: 'refresh-1', expires: 1, origin: 'https://evil.example' })),
+    'MINIMAX_CREDENTIAL',
+  )
+  assert.deepEqual(await unknownOrigin.read(MINIMAX_PROVIDER), {
+    type: 'oauth',
+    access: 'access-1',
+    refresh: 'refresh-1',
+    expires: 1,
+  })
 })
 
 test('MiniMax usage requests use Bearer auth on current hosts per region', async () => {
@@ -602,4 +671,177 @@ test('MiniMax RPC envelope maps endpoints without exposing keys or upstream bodi
   const abortReason = new DOMException('cancelled', 'AbortError')
   controller.abort(abortReason)
   await assert.rejects(() => handler('status', {}, controller.signal), error => error === abortReason)
+})
+
+test('MiniMax account sign-in status reports the method without tokens', async () => {
+  const backend = memoryCredentials(JSON.stringify({
+    type: 'oauth',
+    access: 'access-1',
+    refresh: 'refresh-1',
+    expires: 1796731215319,
+    region: 'global',
+    origin: 'https://api.minimax.io',
+  }))
+  const store = new DshMinimaxCredentialStore(backend, 'MINIMAX_CREDENTIAL')
+  const logins = []
+  const auth = createMinimaxAuthService({
+    async logout() {},
+    async login(providerId, type, interaction) {
+      logins.push({ providerId, type, interaction })
+      return { type: 'oauth' }
+    },
+  }, store)
+  const status = await auth.status()
+  assert.deepEqual(status, { authenticated: true, provider: MINIMAX_PROVIDER, method: 'oauth', region: 'global' })
+  assert.doesNotMatch(JSON.stringify(status), /access-1|refresh-1/u)
+  await auth.login({ region: 'global' })
+  assert.deepEqual(logins.map(entry => [entry.providerId, entry.type, entry.interaction.region]), [[MINIMAX_PROVIDER, 'oauth', 'global']])
+})
+
+test('MiniMax model requests accept an account sign-in header without an API key', async () => {
+  const provider = createMinimaxSubscriptionProvider({ oauth: {} })
+  const model = provider.getModels().find(entry => entry.id === 'MiniMax-M4')
+  const requests = []
+  const fetchImpl = async (input, init) => {
+    const url = String(input instanceof Request ? input.url : input)
+    const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined))
+    requests.push({ url, headers })
+    return new Response(JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: 'offline test' } }), {
+      status: 400,
+      headers: { 'content-type': 'application/json' },
+    })
+  }
+  const events = []
+  for await (const event of provider.streamSimple(model, { messages: [{ role: 'user', content: 'hello', timestamp: 0 }] }, {
+    headers: { Authorization: 'Bearer access-1' },
+    fetch: fetchImpl,
+    maxRetries: 0,
+  })) {
+    events.push(event)
+  }
+  assert.equal(events.at(-1).type, 'error')
+  assert.equal(requests.length, 1)
+  assert.equal(requests[0].headers.get('authorization'), 'Bearer access-1')
+  assert.equal(requests[0].headers.get('x-api-key'), null)
+})
+
+test('MiniMax token-plan payload derives percentages from counts and honors window statuses', () => {
+  const parsed = parseMinimaxTokenPlanUsage(TOKEN_PLAN_PAYLOAD)
+  assert.deepEqual(parsed.limits, [
+    { window: { duration: 5, unit: 'hour' }, used: 20, limit: 100, remaining: 80, remainingPercent: 80, usedPercent: 20, resetAt: iso(1796731215319) },
+    { window: { duration: 7, unit: 'day' }, used: 30, limit: 100, remaining: 70, remainingPercent: 70, usedPercent: 30, resetAt: iso(1797274352477) },
+  ])
+  const derived = parseMinimaxTokenPlanUsage({
+    model_remains: [{
+      model_name: 'general',
+      current_interval_status: 1,
+      current_interval_usage_count: 250,
+      current_interval_total_count: 1000,
+      end_time: 1796731215319,
+      current_weekly_status: 3,
+    }],
+    base_resp: { status_code: 0 },
+  })
+  assert.deepEqual(derived.limits.map(row => [row.usedPercent, row.remainingPercent, row.limit]), [[25, 75, 100]])
+  assert.deepEqual(parseMinimaxTokenPlanUsage({ model_remains: [{ model_name: 'general', current_interval_status: 3, current_weekly_status: 3 }] }).limits, [])
+  assert.deepEqual(parseMinimaxTokenPlanUsage({ model_remains: [{ model_name: 'general', current_interval_status: 1 }] }).limits, [])
+  assert.deepEqual(parseMinimaxTokenPlanUsage({ model_remains: [{ model_name: 'other', current_interval_remaining_percent: 50 }] }), { summary: null, limits: [], extraUsage: null })
+  assert.deepEqual(parseMinimaxTokenPlanUsage(null), { summary: null, limits: [], extraUsage: null })
+  assert.throws(
+    () => parseMinimaxTokenPlanUsage({ base_resp: { status_code: 1016, status_msg: 'secret-upstream-body' } }),
+    error => error.message === 'MiniMax subscription API key is invalid or expired' && !error.message.includes('secret-upstream-body'),
+  )
+})
+
+test('MiniMax account sign-in usage reads the token-plan endpoint of the token host', async () => {
+  const observed = []
+  const fetchImpl = async (url, init) => {
+    observed.push({ url, headers: init.headers, redirect: init.redirect })
+    return { ok: true, status: 200, async json() { return TOKEN_PLAN_PAYLOAD } }
+  }
+  const readerFor = resolution => createMinimaxUsageReader({ getAuth: async () => resolution, fetchImpl, now: () => 7 })
+  const usage = await readerFor({ auth: { headers: { Authorization: 'Bearer access-1' }, baseUrl: 'https://api.minimaxi.com/anthropic' } }).read()
+  assert.equal(usage.fetchedAt, 7)
+  assert.equal(observed[0].url, 'https://api.minimaxi.com/v1/token_plan/remains')
+  assert.deepEqual(observed[0].headers, { Authorization: 'Bearer access-1', Accept: 'application/json' })
+  assert.equal(observed[0].redirect, 'error')
+  assert.deepEqual(usage.limits.map(row => [row.window, row.usedPercent, row.remainingPercent]), [
+    [{ duration: 5, unit: 'hour' }, 20, 80],
+    [{ duration: 7, unit: 'day' }, 30, 70],
+  ])
+  assert.doesNotMatch(JSON.stringify(usage), /access-1/u)
+
+  await readerFor({ auth: { headers: { authorization: 'Bearer access-2' }, baseUrl: 'https://api.minimax.io/anthropic' } }).read()
+  assert.equal(observed[1].url, 'https://api.minimax.io/v1/token_plan/remains')
+
+  // A token never reaches a host outside the allowlist.
+  await assert.rejects(
+    () => readerFor({ auth: { headers: { Authorization: 'Bearer access-1' }, baseUrl: 'https://evil.example/anthropic' } }).read(),
+    /region is not recognized/u,
+  )
+  await assert.rejects(() => readerFor({ auth: { headers: {} } }).read(), /not connected/u)
+  assert.equal(observed.length, 2)
+})
+
+test('MiniMax RPC adds sign-in endpoints and cancels a waiting sign-in before a key or logout', async () => {
+  const backend = memoryCredentials()
+  const store = new DshMinimaxCredentialStore(backend, 'MINIMAX_CREDENTIAL')
+  const auth = createMinimaxAuthService(fakeModels(store), store)
+  const calls = []
+  const login = {
+    async start(input) {
+      calls.push(['start', input])
+      return { id: 'login-1', phase: 'starting' }
+    },
+    read(id) {
+      calls.push(['read', id])
+      if (id !== 'login-1') throw new Error('unknown MiniMax login')
+      return { id, phase: 'waiting_device' }
+    },
+    async cancel(id) {
+      calls.push(['cancel', id])
+      return { id, phase: 'cancelled' }
+    },
+    async cancelActive() {
+      calls.push(['cancelActive'])
+    },
+  }
+  const handler = createMinimaxRpcHandler(auth, { login })
+  const signal = new AbortController().signal
+  assert.deepEqual(await handler('login/start', { region: 'global' }, signal), { ok: true, value: { id: 'login-1', phase: 'starting' } })
+  assert.deepEqual(await handler('login/status', { id: 'login-1' }, signal), { ok: true, value: { id: 'login-1', phase: 'waiting_device' } })
+  assert.deepEqual(await handler('login/cancel', { id: 'login-1' }, signal), { ok: true, value: { id: 'login-1', phase: 'cancelled' } })
+  assert.deepEqual(await handler('login/status', { id: 'nope' }, signal), {
+    ok: false,
+    error: { code: 'bad-request', message: 'unknown MiniMax login', details: { issues: [] } },
+  })
+  // Status and usage never disturb a sign-in.
+  assert.equal((await handler('status', {}, signal)).ok, true)
+  assert.equal((await handler('api-key/set', { apiKey: 'sk-cp-key', region: 'global' }, signal)).ok, true)
+  assert.deepEqual(await handler('logout', {}, signal), { ok: true, value: { authenticated: false, provider: MINIMAX_PROVIDER } })
+  assert.deepEqual(calls, [
+    ['start', { region: 'global' }],
+    ['read', 'login-1'],
+    ['cancel', 'login-1'],
+    ['read', 'nope'],
+    ['cancelActive'],
+    ['cancelActive'],
+  ])
+
+  const unsafe = createMinimaxRpcHandler(auth, {
+    login: {
+      async start() {
+        throw new Error('upstream body access-1')
+      },
+      read() {},
+      async cancel() {},
+      async cancelActive() {},
+    },
+  })
+  const answer = await unsafe('login/start', {}, signal)
+  assert.deepEqual(answer, {
+    ok: false,
+    error: { code: 'bad-request', message: 'MiniMax request failed', details: { issues: [] } },
+  })
+  assert.doesNotMatch(JSON.stringify(answer), /access-1/u)
 })

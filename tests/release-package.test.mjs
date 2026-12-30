@@ -61,7 +61,7 @@ test('release package includes bilingual documentation and the README mascot', a
     assert.ok(guide.includes(`${manifest.name}@${manifest.version}`), `${path} must pin the release version`)
     assert.ok(guide.includes(`${manifest.name}-${manifest.version}.tgz`), `${path} must name the release archive`)
   }
-  assert.ok((await read('CHANGELOG.md')).includes(`## ${manifest.version}`))
+  assert.ok((await read('CHANGELOG.md')).includes(`## [${manifest.version}] - `))
 })
 
 test('release package includes every local README image', async () => {

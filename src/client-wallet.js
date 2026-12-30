@@ -1,16 +1,25 @@
-// Pure formatting, copy and slot constants for the DeepSeek account wallet
+// Pure formatting, copy and slot constants for the DeepSeek account and API wallets
 // balance beside the composer. The browser UI and the client tests import
 // this module without loading React or the DSH host.
 
 export const DEEPSEEK_PROVIDER = 'deepseek-account'
+export const DEEPSEEK_API_PROVIDER = 'deepseek-official'
+export const DEEPSEEK_API_CHANNEL = '/deepseek-api-balance'
+export const DEEPSEEK_API_WALLET_SLOT_ID = 'deepseek-api-balance'
 export const DEEPSEEK_WALLET_SLOT_ID = 'deepseek-account-balance'
 export const DEEPSEEK_WALLET_ORDER = 19
 export const DEEPSEEK_WALLET_REFRESH_MS = 60_000
 
 export const DEEPSEEK_WALLET_NAMESPACE = 'settings.deepseekWallet'
 export const DEEPSEEK_WALLET_LOCALES = Object.freeze({
-  zh: Object.freeze({ balanceStatus: 'DeepSeek 账户余额：{value}' }),
-  en: Object.freeze({ balanceStatus: 'DeepSeek account balance: {value}' }),
+  zh: Object.freeze({
+    balanceStatus: 'DeepSeek 账户余额：{value}',
+    apiBalanceStatus: 'DeepSeek API 余额：{value}',
+  }),
+  en: Object.freeze({
+    balanceStatus: 'DeepSeek account balance: {value}',
+    apiBalanceStatus: 'DeepSeek API balance: {value}',
+  }),
 })
 export const DEEPSEEK_WALLET_COPY = DEEPSEEK_WALLET_LOCALES
 

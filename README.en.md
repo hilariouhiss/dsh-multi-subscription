@@ -11,7 +11,7 @@
 Connect with a subscription API key or device sign-in.
 Use Kimi models, web search, and usage information inside DeepSeek Harness without a separate pay-as-you-go Open Platform key.
 
-> **Fork note:** This repository, `dsh-multi-subscription`, is a fork of [BaronCyrus/dsh-kimi-subscription](https://github.com/BaronCyrus/dsh-kimi-subscription) v1.8.0 under the MIT license; the upstream repository is https://github.com/BaronCyrus/dsh-kimi-subscription. This fork keeps the original Kimi subscription features and adds two API-key-only subscription vendors, ZCode (Z.AI / BigModel GLM Coding Plan) and MiniMax (M Plan, formerly Token Plan), with no OAuth or device sign-in.
+> **Fork note:** This repository, `dsh-multi-subscription`, is a fork of [BaronCyrus/dsh-kimi-subscription](https://github.com/BaronCyrus/dsh-kimi-subscription) v1.8.0 under the MIT license; the upstream repository is https://github.com/BaronCyrus/dsh-kimi-subscription. This fork keeps the original Kimi subscription features and adds ZCode (Z.AI / BigModel GLM Coding Plan) and MiniMax (M Plan, formerly Token Plan). ZCode uses a subscription API key only; MiniMax also supports account device sign-in.
 
 [![CI](https://github.com/BaronCyrus/dsh-kimi-subscription/actions/workflows/ci.yml/badge.svg)](https://github.com/BaronCyrus/dsh-kimi-subscription/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/dsh-multi-subscription?logo=npm&label=npm)](https://www.npmjs.com/package/dsh-multi-subscription)
@@ -31,18 +31,18 @@ Use Kimi models, web search, and usage information inside DeepSeek Harness witho
 | **Two connection methods** | Accepts a Kimi Code subscription API key or device sign-in; OAuth supports automatic refresh |
 | **China and international sites** | Choose the site your membership belongs to when connecting, China (kimi.com) or International (kimi.ai); models, search, quota, and sign-in all use that site |
 | **Subscription web search** | Leaves existing search routing alone by default; optionally routes by model or uses Kimi search |
-| **Visible quota** | Shows usage, reset times, and reported booster balances in Settings, with a compact remaining-quota display beside the composer and the DeepSeek account wallet balance when that route is selected |
+| **Visible quota** | Shows usage, reset times, and reported booster balances in Settings, with a compact remaining-quota display beside the composer and the DeepSeek account or API wallet balance when that route is selected |
 | **Update checks in Settings** | Shows current and latest versions; supported npm installs can update directly, while local development installs receive separate guidance |
 | **Clear credential boundaries** | DSH Host manages credentials without returning them through browser RPC; subscription failures do not silently switch to another paid model route |
 | **ZCode subscription** | Adds a `ZCode subscription` group with GLM Coding Plan models (`glm-5.4`, `glm-5.3`, `glm-5.3-flash`, `glm-5`, `glm-4.6`); uses a subscription API key only, on the China site (bigmodel.cn) or International site (z.ai) |
-| **MiniMax subscription** | Adds a `MiniMax subscription` group with MiniMax M Plan (formerly Token Plan) models (`MiniMax-M4`, `MiniMax-M3.1-Flash`, `MiniMax-M3`); uses a subscription API key only, on the China or International site |
-| **API-key-only vendors** | ZCode and MiniMax offer no OAuth or device sign-in; each keeps its own DSH Host credential and never falls back to a pay-as-you-go key |
+| **MiniMax subscription** | Adds a `MiniMax subscription` group with MiniMax M Plan (formerly Token Plan) models (`MiniMax-M4`, `MiniMax-M3.1-Flash`, `MiniMax-M3`); accepts a subscription API key or MiniMax account device sign-in, on the China or International site |
+| **Independent subscription credentials** | ZCode uses a subscription API key only; MiniMax also supports account device sign-in with automatic token refresh. Each vendor keeps its own DSH Host credential and never falls back to a pay-as-you-go key |
 
 ## Install
 
 You need **DeepSeek Harness** and an active **Kimi Code subscription**. For DSH setup, see the [official instructions](https://github.com/deepseek-ai/deepseek-harness#run). See the guide for [compatibility declarations and validation records](docs/guide.en.md#installation-and-compatibility).
 
-**Using DSH 0.4.0-rc.1?** Install plugin v1.8.0 or later. DSH skips older releases at startup.
+**Using DSH 0.4.0-rc.1?** Install plugin v0.1.0 or later. DSH skips older releases at startup.
 
 ### 1. Install the plugin
 
@@ -52,7 +52,7 @@ Open the desktop application's **Plugins** page, click **Add plugin**, and enter
 dsh-multi-subscription
 ```
 
-Choose the **official** install source, then click **Install**. The same field also accepts a GitHub repository address or an absolute path to a local plugin directory; to pin a version, enter `dsh-multi-subscription@1.8.0`.
+Choose the **official** install source, then click **Install**. The same field also accepts a GitHub repository address or an absolute path to a local plugin directory; to pin a version, enter `dsh-multi-subscription@0.1.0`.
 
 Then **manually restart the desktop application** — it reports that changes take effect on the next launch, and refreshing the page alone does not reload the plugin inside the Host process.
 
@@ -72,7 +72,9 @@ Choose a model your subscription can use from the **Kimi subscription** group, t
 
 **Usage page headers (optional).** Organization, project, and plan type are for BigModel team plans and can be read from the request headers of the `bigmodel.cn` usage page. Plan type is `1` (personal) or `2` (team). The quota request sends `bigmodel-organization`, `bigmodel-project`, and the `?type=` parameter **only when organization and project are both stored**; filling just one of the two sends none of them. When both are filled and plan type is left unset, it is queried as `2` (team).
 
-**MiniMax.** Open **Settings → MiniMax subscription**, choose the **MiniMax site** — China (default) or International — enter a MiniMax M Plan (formerly Token Plan) **subscription API key**, and click **Connect**. The China site uses `https://api.minimax.cn/anthropic` for models and `https://api.minimax.cn/backend/account/token_plan/remains_percent` for usage; the International site uses `https://api.minimax.io/anthropic` and `https://api.minimax.io/backend/account/token_plan/remains_percent`.
+**MiniMax.** Open **Settings → MiniMax subscription**, choose the **MiniMax site** — China (default) or International — enter a MiniMax M Plan (formerly Token Plan) **subscription API key** and click **Connect**, or click **Sign in with MiniMax account** and authorize in the official page. Account sign-in uses `account.minimaxi.com` in China or `account.minimax.io` internationally, with automatic access-token refresh.
+
+API-key model and usage requests keep using the selected site's fixed hosts. Account sign-in uses the MiniMax API origin returned by the authorization server only when it is in the plugin's allowlist, and reads usage from `/v1/token_plan/remains`. Only one MiniMax credential is stored: a completed sign-in replaces it, while cancellation or failure leaves the existing connection untouched.
 
 **Select a model.** After connecting, choose `glm-5.4`, `glm-5.3`, `glm-5.3-flash`, `glm-5`, or `glm-4.6` from the **ZCode subscription** group, or `MiniMax-M4`, `MiniMax-M3.1-Flash`, or `MiniMax-M3` from the **MiniMax subscription** group. As with Kimi, a model appearing in the list does not guarantee that your account has access to it. To change sites later, disconnect and connect again.
 
@@ -81,7 +83,7 @@ Choose a model your subscription can use from the **Kimi subscription** group, t
 
 The **Plugins** page shows the installed state and version, and is also where you enable, disable, or uninstall.
 
-The install source can be switched next to it; to pin a version, put `dsh-multi-subscription@<version>` straight into **package name or address**. For offline or audited setups, download `dsh-multi-subscription-1.8.0.tgz` from [GitHub Releases](https://github.com/BaronCyrus/dsh-kimi-subscription/releases/latest) and install from that file's absolute path instead.
+The install source can be switched next to it; to pin a version, put `dsh-multi-subscription@<version>` straight into **package name or address**. For offline or audited setups, download `dsh-multi-subscription-0.1.0.tgz` from [GitHub Releases](https://github.com/BaronCyrus/dsh-kimi-subscription/releases/latest) and install from that file's absolute path instead.
 
 **For non-desktop profiles only:** `dsh plugin --profile <name> add dsh-multi-subscription@latest` works for a scratch profile. Do not use it for `desktop` — the CLI refuses it outright (`profile "desktop" is managed exclusively by the Electron application`). Use the Plugins page for the desktop app.
 
@@ -98,6 +100,8 @@ Details are in [Installation and compatibility](docs/guide.en.md#installation-an
 For ZCode and MiniMax subscriptions, the matching Settings card shows plan usage and the composer shows remaining percentages when a model from that group is selected: ZCode reports 5-hour, 7-day, and monthly windows (`5h`, `7d`, `mo`) with reset times in the tooltip, while MiniMax reports 5-hour and 7-day windows (`5h`, `7d`) and has no monthly window. Both refresh every 60 seconds and can be refreshed manually in Settings.
 
 When the session's model routes through the DeepSeek account (`deepseek-account`), the composer also shows the signed-in DeepSeek account's wallet balance, listing the recharge balance and bonus wallets (for example `¥1,234.50 $5.50`); when every wallet balance is zero it shows the first wallet as `¥0.00`. A signed-out account, a refused or failed read, a balance whose status is not `ready`, or an unreadable amount renders nothing and never a fake zero. The balance is read through the host account Remote (`remote.account.getBalance`) with `accountUi.clientMetadata`, so the plugin adds no network host and no host route. It refreshes every 60 seconds and stops when another model route is selected or the component unmounts. The entry does not appear when the host lacks the `remote:account` or `accountUi` service.
+
+For DeepSeek API models on the `deepseek-official` route, the separate `deepseek-api-balance` entry shows the recharge and bonus balances for the current `DEEPSEEK_API_KEY`. The Host reads the official `https://api.deepseek.com/user/balance` endpoint and returns only currencies and amounts through loopback RPC, never the API key or raw upstream response. It refreshes every 60 seconds and stops on a route change. A missing key or failed read hides the entry rather than displaying zero.
 
 **Enable search deliberately.** Open **Settings → Kimi subscription → Web search**. The default is **Do not take over**; optionally select **Auto (route by model)** or **Always use Kimi search**. With the Codex subscription plugin installed, read [Search coexistence](docs/guide.en.md#web-search-and-codex-coexistence) first.
 
@@ -121,7 +125,7 @@ Quick links: [Sign-in and credentials](docs/guide.en.md#sign-in-and-credentials)
 
 ## Update and uninstall
 
-> **Upgrading from 1.3.9 or earlier:** install `dsh-multi-subscription@1.8.0` on the Plugins page instead of clicking **Update plugin** in the old settings card. The old button bypasses pnpm's release-age policy: if the version it installs is less than 24 hours old, the profile refuses every other plugin install until that version is 24 hours old. After the install and a restart, the button is the fixed one, and later updates can use it.
+> **Upgrading from 1.3.9 or earlier:** install `dsh-multi-subscription@0.1.0` on the Plugins page instead of clicking **Update plugin** in the old settings card. The old button bypasses pnpm's release-age policy: if the version it installs is less than 24 hours old, the profile refuses every other plugin install until that version is 24 hours old. After the install and a restart, the button is the fixed one, and later updates can use it.
 
 **Update:** open **Settings → Kimi subscription → Update plugin**. It installs the exact version into the `desktop` profile with DSH's bundled pnpm and reads the version back from `package.json`, so a command that installed nothing never reads as success. The install keeps pnpm's release-age policy instead of overriding it: by default pnpm installs the version at once and records it in the profile's `minimumReleaseAgeExclude`; under a stricter pnpm policy the button says when the update can run. Manual recovery steps are in [Updates and cleanup](docs/guide.en.md#updates-and-cleanup).
 

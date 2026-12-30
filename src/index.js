@@ -8,6 +8,7 @@ import { PiAiAdapter } from '@deepseek-ai/dsh-llm-pi-ai'
 import { openAccountChannel } from './account-channel.js'
 import { CHANNEL, CREDENTIAL_NAME, DISPLAY_NAME, PROVIDER } from './constants.js'
 import { createKimiAuthService, DshKimiCredentialStore } from './credential-store.js'
+import { createDeepseekBalanceReader, createDeepseekBalanceRpcHandler, DEEPSEEK_API_CHANNEL } from './deepseek-balance.js'
 import {
   CODEX_AUTO_SEARCH_PROVIDER_ID,
   createKimiAutoSearchProvider,
@@ -18,6 +19,8 @@ import {
   resolveDshSearchProviderId,
 } from './kimi-search.js'
 import { createKimiRpcHandler, KimiLoginCoordinator } from './login-coordinator.js'
+import { MinimaxLoginCoordinator } from './minimax-login.js'
+import { createMinimaxOAuth } from './minimax-oauth.js'
 import {
   createMinimaxAuthService,
   createMinimaxRpcHandler,
@@ -68,9 +71,9 @@ const SEARCH_PROVIDER_CHOICES = [SEARCH_PROVIDER_DEFAULT, SEARCH_PROVIDER_AUTO, 
 const DSH_SEARCH_PROVIDER_FALLBACK = 'deepseek-official'
 const WEB_ENTRY_ID = 'web'
 
-// The API-key subscription vendors share Kimi's host profile limits and
+// The added subscription vendors share Kimi's host profile limits and
 // resolved retry policy, but each carries its own identity and policy name.
-function createApiKeyVendorProfile(provider, displayName, piProvider, retryPolicyName) {
+function createSubscriptionVendorProfile(provider, displayName, piProvider, retryPolicyName) {
   return Object.freeze({
     provider,
     displayName,
@@ -249,7 +252,7 @@ export function apply(ctx, config) {
   const zcodeProvider = createZcodeSubscriptionProvider()
   const zcodeAuthModels = createModels({ credentials: zcodeStore, authContext })
   zcodeAuthModels.setProvider(zcodeProvider)
-  const zcodeProfile = createApiKeyVendorProfile(
+  const zcodeProfile = createSubscriptionVendorProfile(
     ZCODE_PROVIDER,
     ZCODE_DISPLAY_NAME,
     zcodeProvider,
@@ -279,10 +282,10 @@ export function apply(ctx, config) {
   const zcodeHandler = createZcodeRpcHandler(zcodeAuth, { usageReader: zcodeUsageReader })
 
   const minimaxStore = new DshMinimaxCredentialStore(ctx.credentials, credentialRef(MINIMAX_CREDENTIAL_NAME))
-  const minimaxProvider = createMinimaxSubscriptionProvider()
+  const minimaxProvider = createMinimaxSubscriptionProvider({ oauth: createMinimaxOAuth() })
   const minimaxAuthModels = createModels({ credentials: minimaxStore, authContext })
   minimaxAuthModels.setProvider(minimaxProvider)
-  const minimaxProfile = createApiKeyVendorProfile(
+  const minimaxProfile = createSubscriptionVendorProfile(
     MINIMAX_PROVIDER,
     MINIMAX_DISPLAY_NAME,
     minimaxProvider,
@@ -309,7 +312,11 @@ export function apply(ctx, config) {
   ctx.llm.registerAdapter([MINIMAX_PROVIDER], minimaxAdapter)
   const minimaxAuth = createMinimaxAuthService(minimaxAuthModels, minimaxStore)
   const minimaxUsageReader = createMinimaxUsageReader({ getAuth: () => minimaxAuthModels.getAuth(MINIMAX_PROVIDER) })
-  const minimaxHandler = createMinimaxRpcHandler(minimaxAuth, { usageReader: minimaxUsageReader })
+  const minimaxCoordinator = new MinimaxLoginCoordinator(minimaxAuth)
+  const minimaxHandler = createMinimaxRpcHandler(minimaxAuth, { usageReader: minimaxUsageReader, login: minimaxCoordinator })
+  const deepseekBalanceHandler = createDeepseekBalanceRpcHandler(
+    createDeepseekBalanceReader({ credentials: ctx.credentials }),
+  )
 
   // The account channel is a route on the DSH web server. The official
   // connection row does not wait for that server, so Connection (and this
@@ -319,6 +326,7 @@ export function apply(ctx, config) {
     webCtx.effect(() => openAccountChannel(webCtx, CHANNEL, handler), 'kimi-subscription: loopback account RPC')
     webCtx.effect(() => openAccountChannel(webCtx, ZCODE_CHANNEL, zcodeHandler), 'zcode-subscription: loopback account RPC')
     webCtx.effect(() => openAccountChannel(webCtx, MINIMAX_CHANNEL, minimaxHandler), 'minimax-subscription: loopback account RPC')
+    webCtx.effect(() => openAccountChannel(webCtx, DEEPSEEK_API_CHANNEL, deepseekBalanceHandler), 'deepseek-api: loopback balance RPC')
   })
 }
 
@@ -340,6 +348,7 @@ export {
   parseKimiUsage,
 }
 export { KIMI_AUTO_SEARCH_PROVIDER_ID, KIMI_SEARCH_PROVIDER_ID, KIMI_SEARCH_URL, parseKimiSearchResponse } from './kimi-search.js'
+export { createDeepseekBalanceReader, createDeepseekBalanceRpcHandler, DEEPSEEK_API_BALANCE_URL, DEEPSEEK_API_CHANNEL, DEEPSEEK_API_CREDENTIAL_NAME, DEEPSEEK_API_PROVIDER, parseDeepseekBalance } from './deepseek-balance.js'
 export {
   createMinimaxAuthService,
   createMinimaxRpcHandler,

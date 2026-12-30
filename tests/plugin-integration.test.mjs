@@ -6,10 +6,13 @@ import test from 'node:test'
 
 import { Context } from '@deepseek-ai/cordis'
 import { LocalAttachmentStore } from '@deepseek-ai/dsh-attachment-local'
+import { credentialRef } from '@deepseek-ai/dsh-credentials'
 import { LlmRuntime } from '@deepseek-ai/dsh-llm'
 
 import {
   apply,
+  DEEPSEEK_API_CHANNEL,
+  DEEPSEEK_API_CREDENTIAL_NAME,
   DISPLAY_NAME,
   MINIMAX_CHANNEL,
   MINIMAX_DISPLAY_NAME,
@@ -109,8 +112,8 @@ test('plugin registers an isolated Kimi subscription group and loopback auth RPC
   assert.equal(retryPolicy.maxRetries, 5)
   assert.ok(retryPolicy.retryableCodes.includes('AUTH'))
 
-  assert.equal(host.handled.length, 3)
-  assert.deepEqual(host.handled.map(item => item.channel), ['/kimi-subscription', ZCODE_CHANNEL, MINIMAX_CHANNEL])
+  assert.equal(host.handled.length, 4)
+  assert.deepEqual(host.handled.map(item => item.channel), ['/kimi-subscription', ZCODE_CHANNEL, MINIMAX_CHANNEL, DEEPSEEK_API_CHANNEL])
   for (const item of host.handled) assert.deepEqual(item.options, { authority: 'loopback' })
   const status = await host.handled[0].handler('status', {}, new AbortController().signal)
   assert.deepEqual(status, {
@@ -152,7 +155,7 @@ test('the account channels are registered with the plugin’s own web context as
   }
   apply(host.ctx)
   assert.equal(host.handled.length, 0)
-  assert.deepEqual(registrations.map(item => item.channel), ['/kimi-subscription', ZCODE_CHANNEL, MINIMAX_CHANNEL])
+  assert.deepEqual(registrations.map(item => item.channel), ['/kimi-subscription', ZCODE_CHANNEL, MINIMAX_CHANNEL, DEEPSEEK_API_CHANNEL])
   for (const registration of registrations) {
     assert.equal(registration.owner, host.ctx)
     assert.equal(typeof registration.handler, 'function')
@@ -782,6 +785,43 @@ test('a global MiniMax key sends model and quota requests to minimax.io with Bea
   const usageRequest = recorder.requests[1]
   assert.equal(usageRequest.url, 'https://api.minimax.io/backend/account/token_plan/remains_percent')
   assert.equal(usageRequest.headers.get('authorization'), `Bearer ${MINIMAX_TEST_KEY}`)
+})
+
+test('the DeepSeek API balance channel resolves the configured key without exposing it', async () => {
+  const host = fakeContext()
+  apply(host.ctx)
+  await host.ctx.credentials.set(credentialRef(DEEPSEEK_API_CREDENTIAL_NAME), 'sk-deepseek-integration-test')
+  const recorder = recordSubscriptionRequests([{
+    match: url => url.endsWith('/user/balance'),
+    body: {
+      is_available: true,
+      balance_infos: [{
+        currency: 'CNY',
+        total_balance: '12.00',
+        granted_balance: '2.00',
+        topped_up_balance: '10.00',
+        account_id: 'secret-account-id',
+      }],
+    },
+  }])
+  try {
+    const answer = await handlerFor(host, DEEPSEEK_API_CHANNEL)('balance', {}, new AbortController().signal)
+    assert.deepEqual(answer, {
+      ok: true,
+      value: {
+        status: 'ready',
+        value: [{ currency: 'CNY', balance: '10.00' }],
+        bonusWallets: [{ currency: 'CNY', balance: '2.00' }],
+      },
+    })
+    assert.doesNotMatch(JSON.stringify(answer), /sk-deepseek-integration-test|secret-account-id/u)
+  } finally {
+    recorder.restore()
+  }
+  assert.equal(recorder.requests.length, 1)
+  assert.equal(recorder.requests[0].url, 'https://api.deepseek.com/user/balance')
+  assert.equal(recorder.requests[0].headers.get('authorization'), 'Bearer sk-deepseek-integration-test')
+  assert.equal(recorder.requests[0].headers.get('x-api-key'), null)
 })
 
 test('DSH validates the metadata of every ZCode and MiniMax subscription model', async t => {

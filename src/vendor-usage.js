@@ -84,7 +84,8 @@ export function createVendorUsageReader({
     signal?.throwIfAborted()
     const resolution = await getAuth()
     if (resolution === undefined) throw new Error(notConnected)
-    const { url, headers } = request(resolution)
+    // A vendor whose endpoint depends on the credential may name its own parser.
+    const { url, headers, parse: requestParse } = request(resolution)
     const timeoutSignal = AbortSignal.timeout(timeoutMs)
     const requestSignal = signal === undefined ? timeoutSignal : AbortSignal.any([signal, timeoutSignal])
     let response
@@ -107,7 +108,7 @@ export function createVendorUsageReader({
     } catch {
       throw new Error(readError)
     }
-    return { ...parse(payload), fetchedAt: now() }
+    return { ...(requestParse ?? parse)(payload), fetchedAt: now() }
   }
 
   return Object.freeze({

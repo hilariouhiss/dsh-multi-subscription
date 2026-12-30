@@ -1,6 +1,7 @@
 import { minimaxCnProvider } from '@earendil-works/pi-ai/providers/minimax-cn'
 
-import { createApiKeyRpcHandler, DshApiKeyCredentialStore, LEGAL_API_KEY } from './vendor-credential.js'
+import { authorizationHeader } from './usage.js'
+import { asObject, badRequest, createApiKeyRpcHandler, DshApiKeyCredentialStore, LEGAL_API_KEY, ok } from './vendor-credential.js'
 import { clampPercent, createVendorUsageReader, integerOf, isoFromEpochMs, roundPercent } from './vendor-usage.js'
 export { DEFAULT_USAGE_TIMEOUT_MS, DEFAULT_USAGE_TTL_MS } from './vendor-usage.js'
 
@@ -29,15 +30,43 @@ const MINIMAX_REGION_SITES = Object.freeze({
     apiOrigin: 'https://api.minimax.cn',
     modelBaseUrl: `https://api.minimax.cn${MINIMAX_ANTHROPIC_PATH}`,
     usageUrl: 'https://api.minimax.cn/backend/account/token_plan/remains_percent',
+    accountHost: 'https://account.minimaxi.com',
   }),
   [MINIMAX_REGION_GLOBAL]: Object.freeze({
     region: MINIMAX_REGION_GLOBAL,
     apiOrigin: 'https://api.minimax.io',
     modelBaseUrl: `https://api.minimax.io${MINIMAX_ANTHROPIC_PATH}`,
     usageUrl: 'https://api.minimax.io/backend/account/token_plan/remains_percent',
+    accountHost: 'https://account.minimax.io',
   }),
 })
 const MINIMAX_LEGACY_MAINLAND_BASE_URL = `https://api.minimaxi.com${MINIMAX_ANTHROPIC_PATH}`
+
+/** Every MiniMax API origin a credential may name. */
+export const MINIMAX_API_ORIGINS = Object.freeze([
+  'https://api.minimax.cn',
+  'https://api.minimax.io',
+  'https://api.minimaxi.com',
+])
+
+/**
+ * The known MiniMax API origin a value names, or undefined. An account
+ * sign-in issues a resource URL with the token; only a known HTTPS origin is
+ * kept, so a token never reaches a host this plugin does not know.
+ * @param value - a stored or server-issued origin or URL.
+ * @returns the origin, or undefined when the value names no known origin.
+ */
+export function minimaxApiOrigin(value) {
+  if (typeof value !== 'string' || value === '') return undefined
+  let url
+  try {
+    url = new URL(value)
+  } catch {
+    return undefined
+  }
+  if (url.protocol !== 'https:' || url.username !== '' || url.password !== '') return undefined
+  return MINIMAX_API_ORIGINS.includes(url.origin) ? url.origin : undefined
+}
 
 /** Every supported MiniMax subscription region. */
 export const MINIMAX_REGIONS = Object.freeze(Object.keys(MINIMAX_REGION_SITES))
@@ -197,13 +226,15 @@ function withMinimaxRegionBaseUrl(apiKey, catalogBaseUrl) {
 /**
  * Reuse pi-ai's MiniMax Anthropic Messages protocol and catalog while giving
  * the DSH subscription route an identity distinct from the generic
- * `minimax-cn` provider. Only API-key auth is exposed; ambient environment keys
- * are blocked by the plugin's auth context. Each credential's region chooses the
- * current documented host, requests authenticate with `Authorization: Bearer`,
- * and the catalog is patched with the documented M Plan models.
+ * `minimax-cn` provider. API-key auth comes from pi-ai and account sign-in from
+ * this plugin's own OAuth; ambient environment keys are blocked by the plugin's
+ * auth context. Each credential's region chooses the current documented host,
+ * requests authenticate with `Authorization: Bearer`, and the catalog is
+ * patched with the documented M Plan models.
+ * @param options - `oauth`, the plugin's MiniMax account sign-in methods.
  * @returns the MiniMax subscription provider.
  */
-export function createMinimaxSubscriptionProvider() {
+export function createMinimaxSubscriptionProvider({ oauth } = {}) {
   const base = minimaxCnProvider()
   if (base.auth?.apiKey === undefined) {
     throw new Error('The installed pi-ai MiniMax provider does not expose the required subscription authentication method')
@@ -220,7 +251,10 @@ export function createMinimaxSubscriptionProvider() {
     name: MINIMAX_DISPLAY_NAME,
     baseUrl,
     headers: base.headers,
-    auth: Object.freeze({ apiKey: withMinimaxRegionBaseUrl(base.auth.apiKey, catalogBaseUrl) }),
+    auth: Object.freeze({
+      apiKey: withMinimaxRegionBaseUrl(base.auth.apiKey, catalogBaseUrl),
+      ...(oauth === undefined ? {} : { oauth }),
+    }),
     getModels: () => models,
     stream: (model, context, options) => base.stream(model, context, withMinimaxBearerAuth(options)),
     streamSimple: (model, context, options) => base.streamSimple(model, context, withMinimaxBearerAuth(options)),
@@ -228,24 +262,42 @@ export function createMinimaxSubscriptionProvider() {
 }
 
 /**
- * Validate and normalize a stored MiniMax credential. Only the API key and
- * optional region are owned by this vendor; the ZCode header metadata is ignored.
+ * Validate and normalize a stored MiniMax credential: an API key, or the tokens
+ * of an account sign-in. Only the credential and optional region are owned by
+ * this vendor; the ZCode header metadata is ignored. An unknown resource origin
+ * is dropped, so requests fall back to the region's host.
  * @param value - the parsed JSON value from the DSH credentials service.
- * @returns the normalized API-key credential.
+ * @returns the normalized credential.
  */
 export function normalizeMinimaxCredential(value) {
   if (value === undefined) return undefined
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
     throw new Error('MiniMax credential store received a malformed credential')
   }
+  if (value.region !== undefined && (typeof value.region !== 'string' || !MINIMAX_REGIONS.includes(value.region))) {
+    throw new Error('MiniMax credential store received an unknown MiniMax region')
+  }
+  if (value.type === 'oauth') {
+    if (typeof value.access !== 'string' || value.access.length === 0 || !LEGAL_API_KEY.test(value.access)
+      || typeof value.refresh !== 'string' || value.refresh.length === 0 || !LEGAL_API_KEY.test(value.refresh)
+      || typeof value.expires !== 'number' || !Number.isFinite(value.expires)) {
+      throw new Error('MiniMax credential store received a malformed OAuth credential')
+    }
+    const origin = minimaxApiOrigin(value.origin)
+    return {
+      type: 'oauth',
+      access: value.access,
+      refresh: value.refresh,
+      expires: value.expires,
+      ...(value.region === undefined ? {} : { region: value.region }),
+      ...(origin === undefined ? {} : { origin }),
+    }
+  }
   if (value.type !== 'api_key') {
     throw new Error('MiniMax credential store received an unsupported credential type')
   }
   if (typeof value.key !== 'string' || value.key.length === 0 || !LEGAL_API_KEY.test(value.key)) {
     throw new Error('MiniMax credential store received a malformed API key')
-  }
-  if (value.region !== undefined && (typeof value.region !== 'string' || !MINIMAX_REGIONS.includes(value.region))) {
-    throw new Error('MiniMax credential store received an unknown MiniMax region')
   }
   return {
     type: 'api_key',
@@ -270,17 +322,17 @@ function minimaxStatusFrom(current) {
   return {
     authenticated: true,
     provider: MINIMAX_PROVIDER,
-    method: 'api_key',
+    method: current.type === 'oauth' ? 'oauth' : 'api_key',
     region: minimaxRegionOf(current.region),
   }
 }
 
 /**
- * Build the MiniMax account service: status, API-key connection, and logout.
- * The key is validated with Kimi's printable-ASCII rule; the region is optional
- * in the stored credential and defaults to mainland-China when absent. The ZCode
- * organization, project, and planType fields are ignored.
- * @param models - the pi-ai Models collection used for logout.
+ * Build the MiniMax account service: status, API-key connection, account
+ * sign-in, and logout. The key is validated with Kimi's printable-ASCII rule;
+ * the region is optional in the stored credential and defaults to mainland-China
+ * when absent. The ZCode organization, project, and planType fields are ignored.
+ * @param models - the pi-ai Models collection used for login and logout.
  * @param store - the MiniMax credential store.
  * @returns the frozen auth service.
  */
@@ -289,6 +341,9 @@ export function createMinimaxAuthService(models, store) {
   return Object.freeze({
     async status(options) {
       return status(options)
+    },
+    login(interaction) {
+      return models.login(MINIMAX_PROVIDER, 'oauth', interaction)
     },
     async setApiKey(apiKey, options = {}) {
       options?.signal?.throwIfAborted?.()
@@ -323,22 +378,48 @@ const MINIMAX_SAFE_MESSAGES = new Set([
   'MiniMax subscription authentication requires the DSH credentials service',
   'MiniMax usage is unavailable',
   'Could not read MiniMax subscription usage',
+  'unknown MiniMax login',
 ])
-const MINIMAX_SAFE_PREFIXES = Object.freeze(['unknown MiniMax auth endpoint: ', 'MiniMax credential store '])
+const MINIMAX_SAFE_PREFIXES = Object.freeze([
+  'unknown MiniMax auth endpoint: ',
+  'MiniMax credential store ',
+  'MiniMax device login ',
+])
 
 function isSafeMinimaxError(message) {
   return MINIMAX_SAFE_MESSAGES.has(message) || MINIMAX_SAFE_PREFIXES.some(prefix => message.startsWith(prefix))
 }
 
 /**
- * Map the loopback MiniMax channel onto the status, API-key, logout, and usage
- * services.
+ * Map the loopback MiniMax channel onto the status, API-key, logout, usage, and
+ * account sign-in services. Saving a key or disconnecting cancels a sign-in
+ * still waiting, so a later approval cannot overwrite the user's choice.
  * @param auth - the MiniMax auth service.
- * @param options - optional usage reader.
+ * @param options - optional usage reader and login coordinator.
  * @returns the Connection endpoint handler.
  */
-export function createMinimaxRpcHandler(auth, { usageReader } = {}) {
-  return createApiKeyRpcHandler({ auth, usageReader, label: 'MiniMax', isSafeError: isSafeMinimaxError })
+export function createMinimaxRpcHandler(auth, { usageReader, login } = {}) {
+  const base = createApiKeyRpcHandler({ auth, usageReader, label: 'MiniMax', isSafeError: isSafeMinimaxError })
+  if (login === undefined) return base
+  return async (endpoint, payload, signal) => {
+    if (endpoint !== 'login/start' && endpoint !== 'login/status' && endpoint !== 'login/cancel'
+      && endpoint !== 'api-key/set' && endpoint !== 'logout') {
+      return base(endpoint, payload, signal)
+    }
+    try {
+      signal?.throwIfAborted()
+      const input = asObject(payload)
+      if (endpoint === 'login/start') return ok(await login.start({ region: input.region }))
+      if (endpoint === 'login/status') return ok(login.read(input.id))
+      if (endpoint === 'login/cancel') return ok(await login.cancel(input.id))
+      await login.cancelActive()
+      return await base(endpoint, payload, signal)
+    } catch (error) {
+      if (signal?.aborted) throw error
+      const message = error instanceof Error && isSafeMinimaxError(error.message) ? error.message : 'MiniMax request failed'
+      return badRequest(message)
+    }
+  }
 }
 
 function minimaxPercentOf(value) {
@@ -356,6 +437,14 @@ function minimaxErrorForStatusCode(code) {
     case 2062: return new Error('MiniMax subscription plan is unavailable or rate limited')
     default: return new Error('Could not read MiniMax subscription usage')
   }
+}
+
+function minimaxThrowOnBaseResp(payload) {
+  const baseResp = payload.base_resp !== null && typeof payload.base_resp === 'object' && !Array.isArray(payload.base_resp)
+    ? payload.base_resp
+    : undefined
+  const statusCode = baseResp === undefined ? undefined : integerOf(baseResp.status_code)
+  if (statusCode !== undefined && statusCode !== 0) throw minimaxErrorForStatusCode(statusCode)
 }
 
 function minimaxWindowRow(general, prefix, window, resetField) {
@@ -394,11 +483,7 @@ export function parseMinimaxUsage(payload) {
   if (payload === null || typeof payload !== 'object' || Array.isArray(payload)) {
     return { summary: null, limits: [], extraUsage: null }
   }
-  const baseResp = payload.base_resp !== null && typeof payload.base_resp === 'object' && !Array.isArray(payload.base_resp)
-    ? payload.base_resp
-    : undefined
-  const statusCode = baseResp === undefined ? undefined : integerOf(baseResp.status_code)
-  if (statusCode !== undefined && statusCode !== 0) throw minimaxErrorForStatusCode(statusCode)
+  minimaxThrowOnBaseResp(payload)
   const remains = Array.isArray(payload.model_remains) ? payload.model_remains : []
   const general = remains.find(row => row !== null && typeof row === 'object' && !Array.isArray(row) && row.model_name === 'general')
   if (general === undefined) return { summary: null, limits: [], extraUsage: null }
@@ -410,19 +495,83 @@ export function parseMinimaxUsage(payload) {
   return { summary: null, limits, extraUsage: null }
 }
 
-function minimaxUsageRequest(resolution) {
-  const apiKey = resolution?.auth?.apiKey
-  if (typeof apiKey !== 'string' || apiKey.length === 0) throw new Error('MiniMax subscription is not connected')
-  const site = minimaxRegionSiteOfAuth(resolution?.auth)
+function minimaxRemainingWindowRow(row, prefix, window, resetField) {
+  const status = integerOf(row[`${prefix}_status`])
+  // 3 means the plan has no allowance for this window.
+  if (status === 3) return null
+  let remainingPercent = minimaxPercentOf(row[`${prefix}_remaining_percent`])
+  if (remainingPercent === undefined) {
+    const total = integerOf(row[`${prefix}_total_count`])
+    const used = integerOf(row[`${prefix}_usage_count`])
+    if (total === undefined || total <= 0 || used === undefined) return null
+    remainingPercent = (total - used) / total * 100
+  }
+  const remaining = roundPercent(clampPercent(remainingPercent))
+  const usedPercent = roundPercent(100 - remaining)
+  const resetAt = isoFromEpochMs(row[resetField])
   return {
-    url: site.usageUrl,
-    headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' },
+    window,
+    used: usedPercent,
+    limit: 100,
+    remaining,
+    remainingPercent: remaining,
+    usedPercent,
+    ...(resetAt === undefined ? {} : { resetAt }),
+  }
+}
+
+/**
+ * Normalize the token-plan remains payload an account sign-in reads into small
+ * client-owned JSON. Only the `general` row is read: `current_interval_*` is
+ * the 5-hour window and `current_weekly_*` the 7-day window; status 3 omits a
+ * window. A missing remaining percentage is derived from the usage and total
+ * counts. Non-zero `base_resp.status_code` maps to a fixed error that never
+ * includes the upstream message.
+ * @param payload - the decoded remains response.
+ * @returns the normalized usage shape with ISO reset times.
+ */
+export function parseMinimaxTokenPlanUsage(payload) {
+  if (payload === null || typeof payload !== 'object' || Array.isArray(payload)) {
+    return { summary: null, limits: [], extraUsage: null }
+  }
+  minimaxThrowOnBaseResp(payload)
+  const remains = Array.isArray(payload.model_remains) ? payload.model_remains : []
+  const general = remains.find(row => row !== null && typeof row === 'object' && !Array.isArray(row) && row.model_name === 'general')
+  if (general === undefined) return { summary: null, limits: [], extraUsage: null }
+  const limits = []
+  const interval = minimaxRemainingWindowRow(general, 'current_interval', { duration: 5, unit: 'hour' }, 'end_time')
+  if (interval !== null) limits.push(interval)
+  const weekly = minimaxRemainingWindowRow(general, 'current_weekly', { duration: 7, unit: 'day' }, 'weekly_end_time')
+  if (weekly !== null) limits.push(weekly)
+  return { summary: null, limits, extraUsage: null }
+}
+
+function minimaxUsageRequest(resolution) {
+  const auth = resolution?.auth
+  if (typeof auth?.apiKey === 'string' && auth.apiKey.length > 0) {
+    const site = minimaxRegionSiteOfAuth(auth)
+    return {
+      url: site.usageUrl,
+      headers: { Authorization: `Bearer ${auth.apiKey}`, Accept: 'application/json' },
+      parse: parseMinimaxUsage,
+    }
+  }
+  // An account sign-in reads the token-plan endpoint of the host its token names.
+  const authorization = authorizationHeader(resolution)
+  if (authorization === undefined) throw new Error('MiniMax subscription is not connected')
+  const origin = minimaxApiOrigin(auth?.baseUrl)
+  if (origin === undefined) throw new Error('MiniMax subscription region is not recognized')
+  return {
+    url: `${origin}/v1/token_plan/remains`,
+    headers: { Authorization: authorization, Accept: 'application/json' },
+    parse: parseMinimaxTokenPlanUsage,
   }
 }
 
 /**
  * Cached, single-flight MiniMax usage reader. The subscription key is sent as
- * `Authorization: Bearer`; credentials and response bodies stay host-only.
+ * `Authorization: Bearer`, as is an account sign-in's access token; credentials
+ * and response bodies stay host-only.
  * @param options - auth resolver plus optional fetch, clock, and cache settings.
  * @returns a host-only usage reader with `read` and `invalidate`.
  */

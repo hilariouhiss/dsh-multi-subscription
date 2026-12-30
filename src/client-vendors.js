@@ -1,4 +1,4 @@
-// Vendor identities, locale copy and pure payload helpers for the API-key-only
+// Vendor identities, locale copy and pure payload helpers for the added
 // subscription vendors. The browser UI and the client tests import this module.
 
 const baseZh = {
@@ -141,17 +141,52 @@ const zcodeEn = {
   planTypeUnset: 'Not specified',
 }
 
+// Account sign-in copy, for the vendors that offer it.
+const deviceZh = {
+  methodOauth: 'MiniMax 账号设备登录',
+  or: '或者',
+  deviceLogin: '使用 MiniMax 账号登录',
+  deviceHint: '在 MiniMax 登录页确认此设备代码：',
+  openLogin: '打开 MiniMax 登录页',
+  waiting: '正在等待登录完成…',
+  cancel: '取消',
+  failedDenied: 'MiniMax 拒绝了本次授权。请确认该账号的订阅有效，然后重试。',
+  failedExpired: '设备码已过期，请重新发起登录。',
+  failedExchange: 'MiniMax 未能签发登录令牌，请稍后重试。',
+  failedResponse: 'MiniMax 返回的登录响应不完整，请重试。',
+  failedNetwork: '无法连接 MiniMax 授权服务，请检查网络或代理设置。',
+  failedUnreachable: 'MiniMax 授权服务返回异常，请稍后重试。',
+}
+
+const deviceEn = {
+  methodOauth: 'MiniMax account device sign-in',
+  or: 'or',
+  deviceLogin: 'Sign in with MiniMax account',
+  deviceHint: 'Confirm this device code on the MiniMax sign-in page:',
+  openLogin: 'Open MiniMax sign-in',
+  waiting: 'Waiting for sign-in to finish…',
+  cancel: 'Cancel',
+  failedDenied: 'MiniMax denied this authorization. Check that the account has an active subscription, then retry.',
+  failedExpired: 'The device code expired. Start the sign-in again.',
+  failedExchange: 'MiniMax did not issue a sign-in token. Try again shortly.',
+  failedResponse: 'MiniMax returned an incomplete sign-in response. Try again.',
+  failedNetwork: 'Could not reach the MiniMax authorization service. Check your network or proxy settings.',
+  failedUnreachable: 'The MiniMax authorization service returned an error. Try again shortly.',
+}
+
 const minimaxZh = {
   ...baseZh,
   ...usageZh,
+  ...deviceZh,
   nav: 'MiniMax 订阅',
   title: 'MiniMax 订阅',
   intro: '使用 MiniMax M Plan（原 Token Plan）订阅，不会与按量计费的 API Key 混用。模型会显示在 MiniMax subscription 分组。',
   regionTitle: 'MiniMax 站点',
+  regionHint: '选择开通订阅的站点。API Key 和账号登录都连接到所选站点；连接后要换站点，请先断开再重新连接。',
   regionMainland: '国内站 · minimax.cn',
-  regionMainlandHint: '使用 MiniMax 国内开放平台的 M Plan（原 Token Plan）。',
+  regionMainlandHint: '使用 MiniMax 国内开放平台的 M Plan（原 Token Plan）；账号登录使用 account.minimaxi.com。',
   regionGlobal: '国际站 · minimax.io',
-  regionGlobalHint: '使用 MiniMax 国际开放平台的 M Plan（原 Token Plan）。',
+  regionGlobalHint: '使用 MiniMax 国际开放平台的 M Plan（原 Token Plan）；账号登录使用 account.minimax.io。',
   apiKeyHint: '请使用 MiniMax M Plan（原 Token Plan）的 API Key，不要填写按量计费的 API Key。',
   apiKeyPlaceholder: '粘贴 MiniMax 订阅 API Key',
   readyHint: '现在可在模型选择器的 MiniMax subscription 分组中选择订阅模型。',
@@ -162,14 +197,16 @@ const minimaxZh = {
 const minimaxEn = {
   ...baseEn,
   ...usageEn,
+  ...deviceEn,
   nav: 'MiniMax subscription',
   title: 'MiniMax subscription',
   intro: 'Use a MiniMax M Plan (formerly Token Plan) subscription without mixing it with pay-as-you-go API keys. Models appear under MiniMax subscription.',
   regionTitle: 'MiniMax site',
+  regionHint: 'Choose the site where your subscription is registered. The API key and account sign-in both connect to that site; to change sites later, disconnect and connect again.',
   regionMainland: 'China · minimax.cn',
-  regionMainlandHint: 'Use an M Plan (formerly Token Plan) from MiniMax’s China platform.',
+  regionMainlandHint: 'Use an M Plan (formerly Token Plan) from MiniMax’s China platform; account sign-in uses account.minimaxi.com.',
   regionGlobal: 'International · minimax.io',
-  regionGlobalHint: 'Use an M Plan (formerly Token Plan) from MiniMax’s international platform.',
+  regionGlobalHint: 'Use an M Plan (formerly Token Plan) from MiniMax’s international platform; account sign-in uses account.minimax.io.',
   apiKeyHint: 'Use your MiniMax M Plan (formerly Token Plan) API key, not a pay-as-you-go API key.',
   apiKeyPlaceholder: 'Paste a MiniMax subscription API key',
   readyHint: 'You can now select a subscription model from the MiniMax subscription group.',
@@ -183,6 +220,7 @@ export const ZCODE_VENDOR = Object.freeze({
   displayName: 'ZCode subscription',
   namespace: 'settings.zcodeSubscription',
   hasApiKeyMetadata: true,
+  hasDeviceLogin: false,
   locales: Object.freeze({ zh: zcodeZh, en: zcodeEn }),
 })
 
@@ -192,6 +230,7 @@ export const MINIMAX_VENDOR = Object.freeze({
   displayName: 'MiniMax subscription',
   namespace: 'settings.minimaxSubscription',
   hasApiKeyMetadata: false,
+  hasDeviceLogin: true,
   locales: Object.freeze({ zh: minimaxZh, en: minimaxEn }),
 })
 

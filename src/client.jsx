@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Button, Input } from '@deepseek-ai/dsh-client-ui-primitives'
 
 import {
@@ -9,6 +9,11 @@ import {
   normalizePlanType,
 } from './client-vendors.js'
 import {
+  DEEPSEEK_API_CHANNEL,
+  DEEPSEEK_API_PROVIDER,
+  DEEPSEEK_API_WALLET_SLOT_ID,
+  DEEPSEEK_PROVIDER,
+  DEEPSEEK_WALLET_ORDER,
   DEEPSEEK_WALLET_LOCALES,
   DEEPSEEK_WALLET_NAMESPACE,
   DEEPSEEK_WALLET_REFRESH_MS,
@@ -510,7 +515,7 @@ function walletDirectory(ctx, sessionId) {
   }
 }
 
-function useWalletBalance(account, clientMetadata, enabled) {
+function useWalletBalance(readBalance, enabled) {
   const [wallet, setWallet] = useState(null)
   useEffect(() => {
     if (!enabled) {
@@ -523,8 +528,7 @@ function useWalletBalance(account, clientMetadata, enabled) {
       if (loading) return
       loading = true
       try {
-        const answer = await account.getBalance(clientMetadata())
-        const next = answer.ok ? answer.value : null
+        const next = await readBalance()
         if (live) setWallet(next)
       } catch {
         if (live) setWallet(null)
@@ -540,20 +544,26 @@ function useWalletBalance(account, clientMetadata, enabled) {
       live = false
       window.clearInterval(timer)
     }
-  }, [account, clientMetadata, enabled])
+  }, [readBalance, enabled])
   return wallet
 }
 
-function DeepSeekWallet({ account, clientMetadata, t, directory }) {
+function DeepSeekWallet({ account, apiBalance, clientMetadata, t, directory, mode = 'account' }) {
   const modelState = useSyncExternalStore(
     listener => directory.subscribe(listener),
     () => directory.getSnapshot(),
   )
-  const enabled = modelState.current?.provider === 'deepseek-account'
-  const wallet = useWalletBalance(account, clientMetadata, enabled)
+  const api = mode === 'api'
+  const enabled = modelState.current?.provider === (api ? DEEPSEEK_API_PROVIDER : DEEPSEEK_PROVIDER)
+  const readBalance = useCallback(async () => {
+    if (api) return apiBalance()
+    const answer = await account.getBalance(clientMetadata())
+    return answer.ok ? answer.value : null
+  }, [api, apiBalance, account, clientMetadata])
+  const wallet = useWalletBalance(readBalance, enabled)
   const display = formatWallets(wallet)
   if (!enabled || display === null) return null
-  const label = t('balanceStatus').replace('{value}', display)
+  const label = t(api ? 'apiBalanceStatus' : 'balanceStatus').replace('{value}', display)
   return <span className="kimiComposerUsage" role="status" aria-label={label} title={label}>{display}</span>
 }
 
@@ -608,6 +618,7 @@ function SearchProviderCard({ call, t }) {
 function VendorSection({ rpc, t, vendor }) {
   const [account, setAccount] = useState()
   const [accountError, setAccountError] = useState(false)
+  const [flow, setFlow] = useState()
   const [apiKey, setApiKey] = useState('')
   const [region, setRegion] = useState(DEFAULT_REGION)
   const [organization, setOrganization] = useState('')
@@ -639,6 +650,42 @@ function VendorSection({ rpc, t, vendor }) {
     return () => { generation.current += 1 }
   }, [])
 
+  useEffect(() => {
+    if (vendor.hasDeviceLogin !== true || flow?.id === undefined || TERMINAL_PHASES.has(flow.phase)) return undefined
+    let polling = false
+    const poll = () => {
+      if (polling) return
+      polling = true
+      void readLoginProgress({
+        flow,
+        readFlow: () => call('login/status', { id: flow.id }),
+        readAccount: () => call('status'),
+      }).then(next => {
+        setFlow(next.flow)
+        setError(undefined)
+        if (next.account !== undefined) setAccount(next.account)
+      }).catch(() => setError('failed')).finally(() => { polling = false })
+    }
+    const timer = window.setInterval(poll, 800)
+    return () => window.clearInterval(timer)
+  }, [vendor.hasDeviceLogin, flow?.id, flow?.phase])
+
+  const startLogin = () => {
+    setBusy(true)
+    setError(undefined)
+    void call('login/start', { region }).then(setFlow)
+      .catch(() => setError('failed'))
+      .finally(() => setBusy(false))
+  }
+
+  const cancelLogin = () => {
+    if (flow?.id === undefined) return
+    setBusy(true)
+    void call('login/cancel', { id: flow.id }).then(setFlow)
+      .catch(() => setError('failed'))
+      .finally(() => setBusy(false))
+  }
+
   const connect = event => {
     event.preventDefault()
     const value = apiKey.trim()
@@ -647,6 +694,7 @@ function VendorSection({ rpc, t, vendor }) {
     setError(undefined)
     void call('api-key/set', apiKeySetPayload(vendor, { apiKey: value, region, organization, project, planType })).then(next => {
       setApiKey('')
+      setFlow(undefined)
       setAccount(next)
     }).catch(() => setError('failed')).finally(() => setBusy(false))
   }
@@ -655,6 +703,7 @@ function VendorSection({ rpc, t, vendor }) {
     setBusy(true)
     setError(undefined)
     void call('logout').then(next => {
+      setFlow(undefined)
       setAccount(next)
     }).catch(() => setError('failed')).finally(() => setBusy(false))
   }
@@ -671,7 +720,11 @@ function VendorSection({ rpc, t, vendor }) {
 
   const signedIn = account?.authenticated === true
   const ready = account !== undefined
+  const activeFlow = flow !== undefined && !TERMINAL_PHASES.has(flow.phase)
+  const method = account?.method === 'oauth' ? t('methodOauth') : t('methodApiKey')
   const connectedRegionKey = regionKey(account?.region)
+  const failureKey = FAILURE_REASON_KEYS[flow?.reason]
+  const failureText = error ?? (failureKey === undefined ? 'failed' : failureKey)
   const planLabel = formatPlanTypeLine(account?.planType, t)
   const organizationLine = vendor.hasApiKeyMetadata && typeof account?.organization === 'string' && account.organization.length > 0
     ? t('organizationLine').replace('{value}', account.organization)
@@ -691,7 +744,7 @@ function VendorSection({ rpc, t, vendor }) {
             <span className="kimiSubscriptionDot" data-state={ready ? signedIn ? 'connected' : 'disconnected' : 'loading'} aria-hidden="true" />
             {ready ? signedIn ? t('connected') : t('disconnected') : t('loading')}
           </div>
-          {signedIn ? <div className="kimiSubscriptionMethod">{t('methodApiKey')}</div> : null}
+          {signedIn ? <div className="kimiSubscriptionMethod">{method}</div> : null}
           {signedIn && connectedRegionKey !== undefined ? <div className="kimiSubscriptionMethod">{t('connectedRegion').replace('{region}', t(connectedRegionKey))}</div> : null}
           {signedIn && organizationLine !== undefined ? <div className="kimiSubscriptionMethod">{organizationLine}</div> : null}
           {signedIn && projectLine !== undefined ? <div className="kimiSubscriptionMethod">{projectLine}</div> : null}
@@ -700,7 +753,7 @@ function VendorSection({ rpc, t, vendor }) {
         {signedIn ? <div className="kimiSubscriptionActions"><Button type="button" variant="outline" disabled={busy} onClick={logout}>{t('logout')}</Button></div> : null}
       </div>
 
-      {signedIn ? <p className="kimiSubscriptionHint">{t('readyHint')}</p> : ready ? <>
+      {signedIn ? <p className="kimiSubscriptionHint">{t('readyHint')}</p> : ready && !activeFlow ? <>
         <div className="kimiSubscriptionFlow">
           <div><h3>{t('regionTitle')}</h3><p className="kimiSubscriptionHint">{t('regionHint')}</p></div>
           <div className="kimiSubscriptionChoices" role="radiogroup" aria-label={t('regionTitle')}>
@@ -723,8 +776,20 @@ function VendorSection({ rpc, t, vendor }) {
           </> : null}
           <div className="kimiSubscriptionActions"><Button type="submit" variant="primary" disabled={busy || apiKey.trim() === ''}>{busy ? t('saving') : t('saveApiKey')}</Button></div>
         </form>
+        {vendor.hasDeviceLogin ? <>
+          <div className="kimiSubscriptionDivider"><span>{t('or')}</span></div>
+          <div className="kimiSubscriptionActions"><Button type="button" variant="outline" disabled={busy} onClick={startLogin}>{t('deviceLogin')}</Button></div>
+        </> : null}
       </> : null}
-      {error !== undefined ? <p className="kimiSubscriptionError" role="alert">{t(error)}</p> : null}
+      {vendor.hasDeviceLogin && !signedIn && flow?.phase === 'waiting_device' ? <div className="kimiSubscriptionFlow kimiSubscriptionDevice">
+        <p className="kimiSubscriptionHint">{t('deviceHint')}</p>
+        <code className="kimiSubscriptionCode">{flow.deviceCode?.userCode}</code>
+        <a href={flow.deviceCode?.verificationUri} target="_blank" rel="noreferrer">{t('openLogin')}</a>
+        <p className="kimiSubscriptionHint">{t('waiting')}</p>
+        <div className="kimiSubscriptionActions"><Button type="button" variant="outline" disabled={busy} onClick={cancelLogin}>{t('cancel')}</Button></div>
+      </div> : null}
+      {vendor.hasDeviceLogin && !signedIn && flow?.phase === 'starting' ? <div className="kimiSubscriptionFlow"><p className="kimiSubscriptionHint">{t('waiting')}</p><div className="kimiSubscriptionActions"><Button type="button" variant="outline" disabled={busy} onClick={cancelLogin}>{t('cancel')}</Button></div></div> : null}
+      {flow?.phase === 'failed' || error !== undefined ? <p className="kimiSubscriptionError" role="alert">{t(failureText)}</p> : null}
     </div>
     {signedIn ? <UsageCard call={call} t={t} planLabel={planLabel} /> : null}
   </section>
@@ -966,9 +1031,21 @@ export function apply(ctx) {
       vendor: MINIMAX_VENDOR,
     }),
   }, VendorComposerUsage))
+  const walletT = ctx.locale.bind(DEEPSEEK_WALLET_NAMESPACE)
+  ctx.slots.inject('conversation.input.right', () => ctx.slots.register({
+    name: 'conversation.input.right',
+    id: 'deepseek-api-balance',
+    order: DEEPSEEK_WALLET_ORDER,
+    locale: DEEPSEEK_WALLET_NAMESPACE,
+    inject: sessionId => ({
+      apiBalance: () => connection.rpc.call(DEEPSEEK_API_CHANNEL, 'balance', {}).then(unwrap),
+      t: walletT,
+      directory: walletDirectory(ctx, sessionId),
+      mode: 'api',
+    }),
+  }, DeepSeekWallet))
   ctx.inject(['remote:account', 'accountUi'], scope => {
     const clientMetadata = () => scope.accountUi.clientMetadata(scope.locale.getSnapshot().active)
-    const walletT = scope.locale.bind(DEEPSEEK_WALLET_NAMESPACE)
     scope.slots.inject('conversation.input.right', () => scope.slots.register({
       name: 'conversation.input.right',
       id: 'deepseek-account-balance',
@@ -979,6 +1056,7 @@ export function apply(ctx) {
         clientMetadata,
         t: walletT,
         directory: walletDirectory(ctx, sessionId),
+        mode: 'account',
       }),
     }, DeepSeekWallet))
   })

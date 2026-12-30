@@ -8,7 +8,7 @@ This guide expands installation, access, search, and troubleshooting details. St
 
 The repository declares a DSH peer range of `>=0.1.1-rc.2 <0.5.0-0`. Recorded versions, dependencies, and validation scope are in [compatibility.json](../compatibility.json) and [package.json](../package.json). A declared range does not mean every version has passed complete GUI, sign-in, and live-model checks.
 
-**Missing Kimi subscription after upgrading DSH?** DSH 0.4.0-rc.1 requires plugin v1.8.0 or later. DSH 0.3 requires v1.7.0 or later. DSH skips older plugins at startup. Install `dsh-multi-subscription@1.8.0` on the desktop app’s **Plugins** page, fully quit and restart DSH, then open **Settings → Kimi subscription**.
+**Missing Kimi subscription after upgrading DSH?** DSH 0.4.0-rc.1 requires plugin v0.1.0 or later. DSH 0.3 requires v1.7.0 or later. DSH skips older plugins at startup. Install `dsh-multi-subscription@0.1.0` on the desktop app’s **Plugins** page, fully quit and restart DSH, then open **Settings → Kimi subscription**.
 
 **Desktop application (the only supported way):** open the app's **Plugins** page, click **Add plugin**, enter `dsh-multi-subscription` as the **package name or address**, choose the **official** install source, then click **Install**. The same field also accepts a GitHub repository address or an absolute path to a local plugin directory.
 
@@ -17,16 +17,16 @@ The repository declares a DSH peer range of `>=0.1.1-rc.2 <0.5.0-0`. Recorded ve
 For a reproducible install, add the version in that same field (substitute the version you want):
 
 ```text
-dsh-multi-subscription@1.8.0
+dsh-multi-subscription@0.1.0
 ```
 
-A `dsh-multi-subscription-1.8.0.tgz` downloaded from [GitHub Releases](https://github.com/BaronCyrus/dsh-kimi-subscription/releases/latest) can be installed from its absolute path instead, which suits offline or audited setups.
+A `dsh-multi-subscription-0.1.0.tgz` downloaded from [GitHub Releases](https://github.com/BaronCyrus/dsh-kimi-subscription/releases/latest) can be installed from its absolute path instead, which suits offline or audited setups.
 
 **Other profiles (for example a scratch profile):** `dsh plugin --profile <name> add dsh-multi-subscription@latest` still works for non-desktop profiles. Do **not** use it for `desktop`: the CLI refuses it outright (`profile "desktop" is managed exclusively by the Electron application`). Use the Plugins page above instead.
 
 The Plugins page lists only the profiles that exist in this deployment. If it reports that there is no manageable profile, the profile is not ready yet and should be initialized in the desktop application first. Before sharing diagnostics, check for and hide personal paths and sensitive configuration; never publish a whole config.
 
-This fork also adds **Settings → ZCode subscription** and **Settings → MiniMax subscription**, two vendors that accept only subscription API keys and have no OAuth or device sign-in. Installation, restart, and profile rules are the same as above; their sites, model groups, and quota are described below.
+This fork also adds **Settings → ZCode subscription** and **Settings → MiniMax subscription**. ZCode accepts only a subscription API key; MiniMax accepts either a subscription API key or account device sign-in. Installation, restart, and profile rules are the same as above; their sites, model groups, and quota are described below.
 
 Restart the desktop application after installation. For further local checks on a non-desktop profile, `dsh --profile <name> --dump-config` should show one `kimi-subscription` entry.
 
@@ -46,7 +46,9 @@ DSH Host's credential service manages API keys and OAuth credentials. OAuth supp
 
 The optional **organization**, **project**, and **plan type** under **Usage page headers (optional)** are for BigModel team plans and can be read from the request headers of the `bigmodel.cn` usage page. Plan type is `1` (personal) or `2` (team). Only when organization and project are both stored does the usage request send the `bigmodel-organization` and `bigmodel-project` headers and the `?type=` query parameter; filling just one of the two sends none of them. When both are filled and plan type is left unset, it is queried as `2` (team).
 
-**MiniMax subscription.** In **Settings → MiniMax subscription**, choose the **MiniMax site** — China (default) or International — enter a MiniMax M Plan (formerly Token Plan) **subscription API key**, and click **Connect**. The China site uses `https://api.minimax.cn/anthropic` for models and `https://api.minimax.cn/backend/account/token_plan/remains_percent` for usage; the International site uses `https://api.minimax.io/anthropic` and `https://api.minimax.io/backend/account/token_plan/remains_percent`. M Plan keys are sent as `Authorization: Bearer`, and the site is stored with the credential; to change sites, disconnect and connect again.
+**MiniMax subscription.** In **Settings → MiniMax subscription**, choose the **MiniMax site** — China (default) or International — enter a MiniMax M Plan (formerly Token Plan) **subscription API key** and click **Connect**, or choose **Sign in with MiniMax account** to complete device authorization. Account sign-in uses `https://account.minimaxi.com` in China or `https://account.minimax.io` internationally, with the MiniMax CLI's public client, PKCE S256, and the `openid profile coding_plan` scope. Access tokens are refreshed before expiry and rotated tokens are persisted; a refused refresh requires signing in again.
+
+For an API key, model requests use `https://api.minimax.cn/anthropic` or `https://api.minimax.io/anthropic`, and usage uses that site's `/backend/account/token_plan/remains_percent`. Account sign-in uses the authorization server's `resource_url` only when it names one of the allowlisted HTTPS origins `api.minimax.cn`, `api.minimax.io`, or `api.minimaxi.com`; otherwise it falls back to the selected site's host. Sign-in usage reads `/v1/token_plan/remains`. Both credential types authenticate with `Authorization: Bearer`. To change sites, disconnect and connect again.
 
 ## Models and subscription access
 
@@ -83,9 +85,11 @@ When the server reports both counts and ratios for the same window, the plugin k
 
 **ZCode subscription.** Settings reads GLM Coding Plan usage from the connected site's `/api/monitor/usage/quota/limit` and shows remaining percentages, used amounts, and reset times for the 5-hour, 7-day, and monthly windows. When a `ZCode subscription` model is selected, the composer shows the `5h`, `7d`, and `mo` remaining percentages returned by the server, with reset times in the tooltip, refreshing every 60 seconds. With organization and project stored, usage requests carry the `bigmodel-organization` and `bigmodel-project` headers and the `?type=` plan query. See [zcode-subscription.js](../src/zcode-subscription.js) and [vendor-usage.js](../src/vendor-usage.js).
 
-**MiniMax subscription.** Settings reads M Plan usage from the connected site's `/backend/account/token_plan/remains_percent`, reading only the `general` row's 5-hour and 7-day windows (a window marked as having no allowance is omitted); there is no monthly window. When a `MiniMax subscription` model is selected, the composer shows `5h` and `7d` remaining percentages with reset times in the tooltip, refreshing every 60 seconds. See [minimax-subscription.js](../src/minimax-subscription.js) and [vendor-usage.js](../src/vendor-usage.js).
+**MiniMax subscription.** An API-key connection reads M Plan usage from the selected site's `/backend/account/token_plan/remains_percent`; account sign-in reads `/v1/token_plan/remains` on the MiniMax origin named by its credential. Both read only the `general` row's 5-hour and 7-day windows (a window marked as having no allowance is omitted); there is no monthly window. When a `MiniMax subscription` model is selected, the composer shows `5h` and `7d` remaining percentages with reset times in the tooltip, refreshing every 60 seconds. See [minimax-subscription.js](../src/minimax-subscription.js) and [vendor-usage.js](../src/vendor-usage.js).
 
-**DeepSeek account balance.** When the session's model routes through `deepseek-account`, the composer shows the signed-in DeepSeek account's wallet balance beside the model selector, listing the recharge balance and bonus wallets (for example `¥1,234.50 $5.50`). When every wallet balance is zero, it shows the first wallet as `¥0.00`; rows with unreadable amounts are dropped. A signed-out account, a refused or failed read, a balance whose status is not `ready`, or an answer with no readable amount renders nothing and never a fake zero. The balance is read through the host's own account Remote (`remote.account.getBalance`) using `accountUi.clientMetadata`, so the plugin adds no network host and no host route. It refreshes every 60 seconds and stops when another model route is selected or the component unmounts. The entry does not appear when the host lacks the `remote:account` or `accountUi` service. See [client-wallet.js](../src/client-wallet.js) and [client.jsx](../src/client.jsx).
+**DeepSeek account balance.** When the session's model routes through `deepseek-account`, the composer shows the signed-in DeepSeek account's wallet balance beside the model selector, listing the recharge balance and bonus wallets (for example `¥1,234.50 $5.50`). When every wallet balance is zero, it shows the first wallet as `¥0.00`; rows with unreadable amounts are dropped. A signed-out account, a refused or failed read, a balance whose status is not `ready`, or an answer with no readable amount renders nothing and never a fake zero. The balance is read through the host's own account Remote (`remote.account.getBalance`) using `accountUi.clientMetadata`, so the plugin adds no network host and no host route. It refreshes every 60 seconds and stops when another model route is selected or the component unmounts. The entry does not appear when the host lacks the `remote:account` or `accountUi` service.
+
+**DeepSeek API balance.** On the `deepseek-official` route, the separate `deepseek-api-balance` entry (order 19) shows the recharge and bonus balances for the current `DEEPSEEK_API_KEY`. The Host requests only the official `https://api.deepseek.com/user/balance` endpoint with a 15-second timeout and redirects refused. Loopback `/deepseek-api-balance` returns only currencies and amounts to the browser, never the API key or raw upstream response. A missing key, failed request, or unreadable amount hides the entry rather than displaying zero. It refreshes every 60 seconds and stops on a route change, and does not depend on `remote:account` or `accountUi`. See [deepseek-balance.js](../src/deepseek-balance.js), [client-wallet.js](../src/client-wallet.js), and [client.jsx](../src/client.jsx).
 
 ## Web search and Codex coexistence
 
@@ -119,13 +123,13 @@ The intended composed route sends Kimi models to Kimi search, Codex models to th
 
 **No quota badge.** Select a model from `Kimi subscription`, then refresh usage in Settings. Share only a sanitized error, never the raw account response.
 
-**ZCode or MiniMax connection fails or shows no quota.** Check that the selected site matches where the subscription is registered and that you entered a subscription API key rather than a pay-as-you-go key. ZCode team plans need the organization and project values from the `bigmodel.cn` usage page request headers; without both, usage requests omit the organization, project, and plan type fields. MiniMax M Plan keys are sent as `Authorization: Bearer`. Never paste keys into an issue.
+**ZCode or MiniMax connection fails or shows no quota.** Check that the selected site matches where the subscription is registered. With an API key, check that it is a subscription key rather than a pay-as-you-go key. For MiniMax account sign-in, retry authorization using the reason shown in Settings, and sign in again if token refresh is refused. ZCode team plans need the organization and project values from the `bigmodel.cn` usage page request headers; without both, usage requests omit the organization, project, and plan type fields. MiniMax M Plan keys and account access tokens are sent as `Authorization: Bearer`. Never paste keys or tokens into an issue.
 
 **Unexpected search provider.** Check the Kimi search option, the Codex plugin if installed, and the marked block in the relevant profile. Do not remove the entire `cordis.patch.yml` to undo one search setting.
 
 ## Updates and cleanup
 
-> **Upgrading from 1.3.9 or earlier:** install `dsh-multi-subscription@1.8.0` on the Plugins page instead of clicking **Update plugin** in the old settings card. The old button bypasses pnpm's release-age policy: if the version it installs is less than 24 hours old, the profile refuses every other plugin install until that version is 24 hours old. After the install and a restart, the button is the fixed one, and later updates can use it.
+> **Upgrading from 1.3.9 or earlier:** install `dsh-multi-subscription@0.1.0` on the Plugins page instead of clicking **Update plugin** in the old settings card. The old button bypasses pnpm's release-age policy: if the version it installs is less than 24 hours old, the profile refuses every other plugin install until that version is 24 hours old. After the install and a restart, the button is the fixed one, and later updates can use it.
 
 **Update.** Prefer **Settings → Kimi subscription → Update plugin** in the desktop app: it installs the exact version into the `desktop` profile with DSH's bundled pnpm and reads the version back from `package.json`, so a command that installed nothing never reads as success. The install keeps pnpm's release-age policy instead of overriding it: by default pnpm installs the version at once and records it in the profile's `minimumReleaseAgeExclude`; under a stricter pnpm policy the button says when the update can run. Local `link:` development installs cannot use that button; pull, test, and rebuild the checkout instead.
 
@@ -133,7 +137,7 @@ The desktop app owns its `desktop` profile exclusively, and `dsh plugin --profil
 
 ```sh
 cd "$HOME/.dsh/profiles/desktop"    # Windows: cd "$env:USERPROFILE\.dsh\profiles\desktop"
-pnpm add --save-exact dsh-multi-subscription@1.8.0
+pnpm add --save-exact dsh-multi-subscription@0.1.0
 ```
 
 Do not add `--config.minimumReleaseAge=0`. With an exact version pnpm records the exception itself; the override leaves a lockfile entry that makes every later plugin install in the profile fail until the version is 24 hours old.
