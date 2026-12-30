@@ -115,13 +115,27 @@ test('client renders a localized reason for every classified sign-in failure', a
   }
 })
 
-test('client registers a removable settings section and never stores credentials', async () => {
-  const source = await text('src/client.jsx')
+test('client registers removable settings sections and never stores credentials', async () => {
+  const [source, vendors] = await Promise.all([text('src/client.jsx'), text('src/client-vendors.js')])
   assert.match(source, /slots\.inject\(['"]settings\.section['"]/u)
   assert.match(source, /slots\.inject\(['"]conversation\.input\.right['"]/u)
-  assert.match(source, /id:\s*['"]kimi-subscription['"]/u)
-  assert.match(source, /id:\s*['"]kimi-subscription-usage['"]/u)
+  for (const id of ['kimi-subscription', 'zcode-subscription', 'minimax-subscription']) {
+    assert.match(source, new RegExp(`id:\\s*['"]${id}['"]`, 'u'))
+  }
+  for (const id of ['kimi-subscription-usage', 'zcode-subscription-usage', 'minimax-subscription-usage']) {
+    assert.match(source, new RegExp(`id:\\s*['"]${id}['"]`, 'u'))
+  }
   assert.match(source, /Kimi subscription/u)
+  assert.match(vendors, /displayName:\s*'ZCode subscription'/u)
+  assert.match(vendors, /displayName:\s*'MiniMax subscription'/u)
+  assert.match(vendors, /provider:\s*'zcode-subscription'/u)
+  assert.match(vendors, /provider:\s*'minimax-subscription'/u)
+  assert.match(vendors, /channel:\s*'\/zcode-subscription'/u)
+  assert.match(vendors, /channel:\s*'\/minimax-subscription'/u)
+  assert.match(vendors, /namespace:\s*'settings\.zcodeSubscription'/u)
+  assert.match(vendors, /namespace:\s*'settings\.minimaxSubscription'/u)
+  assert.match(source, /ctx\.locale\.register\(ZCODE_VENDOR\.namespace, ZCODE_VENDOR\.locales\)/u)
+  assert.match(source, /ctx\.locale\.register\(MINIMAX_VENDOR\.namespace, MINIMAX_VENDOR\.locales\)/u)
   assert.match(source, /login\/start/u)
   assert.match(source, /api-key\/set/u)
   assert.match(source, /call\(['"]usage['"]/u)
@@ -129,6 +143,7 @@ test('client registers a removable settings section and never stores credentials
   assert.match(source, /call\(['"]plugin\/update['"]/u)
   assert.match(source, /remainingPercent/u)
   assert.doesNotMatch(source, /localStorage|sessionStorage|accessToken|refreshToken/u)
+  assert.doesNotMatch(vendors, /localStorage|sessionStorage|accessToken|refreshToken/u)
 })
 
 test('client reports an update pnpm still holds back as a wait, not as a failure or a success', async () => {

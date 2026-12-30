@@ -18,6 +18,17 @@ import {
   resolveDshSearchProviderId,
 } from './kimi-search.js'
 import { createKimiRpcHandler, KimiLoginCoordinator } from './login-coordinator.js'
+import {
+  createMinimaxAuthService,
+  createMinimaxRpcHandler,
+  createMinimaxSubscriptionProvider,
+  createMinimaxUsageReader,
+  DshMinimaxCredentialStore,
+  MINIMAX_CHANNEL,
+  MINIMAX_CREDENTIAL_NAME,
+  MINIMAX_DISPLAY_NAME,
+  MINIMAX_PROVIDER,
+} from './minimax-subscription.js'
 import { createKimiSubscriptionProvider, createModels } from './pi-ai-runtime.js'
 import { createKimiPluginManager, findInstall } from './plugin-version.js'
 import { createKimiSearchComposition } from './search-composition.js'
@@ -31,6 +42,18 @@ import {
   SETTINGS_NAMESPACE,
 } from './search-settings.js'
 import { createKimiUsageReader, KIMI_USAGE_URL, parseKimiUsage } from './usage.js'
+import {
+  createZcodeAuthService,
+  createZcodeRpcHandler,
+  createZcodeSubscriptionProvider,
+  createZcodeUsageReader,
+  DshZcodeCredentialStore,
+  parseZcodeUsage,
+  ZCODE_CHANNEL,
+  ZCODE_CREDENTIAL_NAME,
+  ZCODE_DISPLAY_NAME,
+  ZCODE_PROVIDER,
+} from './zcode-subscription.js'
 
 export const name = 'kimi-subscription'
 export const inject = ['llm', 'credentials', 'connection', 'attachments', 'web', 'settings', 'loader']
@@ -44,6 +67,33 @@ const REQUEST_IMAGE_MAX_BYTES = 1024 * 1024
 const SEARCH_PROVIDER_CHOICES = [SEARCH_PROVIDER_DEFAULT, SEARCH_PROVIDER_AUTO, SEARCH_PROVIDER_KIMI]
 const DSH_SEARCH_PROVIDER_FALLBACK = 'deepseek-official'
 const WEB_ENTRY_ID = 'web'
+
+// The API-key subscription vendors share Kimi's host profile limits and
+// resolved retry policy, but each carries its own identity and policy name.
+function createApiKeyVendorProfile(provider, displayName, piProvider, retryPolicyName) {
+  return Object.freeze({
+    provider,
+    displayName,
+    piProvider,
+    configuredMaxTokens: new Map(),
+    // This provider uses pi-ai's catalog without user-defined model overrides.
+    modelErrors: new Map(),
+    streamIdleTimeoutMs: 10 * 60 * 1000,
+    maxRequestImageBytes: MAX_REQUEST_IMAGE_BYTES,
+    maxRequestImages: 50,
+    imageOffloadCountQuantum: 10,
+    requestImageBudgetCount: 20,
+    requestImagePixelBudget: REQUEST_IMAGE_PIXEL_BUDGET,
+    requestImageMaxBytes: REQUEST_IMAGE_MAX_BYTES,
+    maxImageBytes: REQUEST_IMAGE_MAX_BYTES,
+    cacheRetention: 'short',
+    retryPolicy: resolveRetryPolicy({
+      mode: 'normal',
+      maxRetries: 5,
+      retryableCodes: ['EMPTY_RESPONSE', 'RATE_LIMIT', 'SERVER', 'TIMEOUT', 'TRANSPORT', 'AUTH'],
+    }, retryPolicyName),
+  })
+}
 
 export function apply(ctx, config) {
   const store = new DshKimiCredentialStore(ctx.credentials, CREDENTIAL_REF)
@@ -194,12 +244,81 @@ export function apply(ctx, config) {
   }, 'kimi-subscription: search provider selection')
 
   const handler = createKimiRpcHandler(coordinator, { usageReader, pluginManager, searchPreference })
+
+  const zcodeStore = new DshZcodeCredentialStore(ctx.credentials, credentialRef(ZCODE_CREDENTIAL_NAME))
+  const zcodeProvider = createZcodeSubscriptionProvider()
+  const zcodeAuthModels = createModels({ credentials: zcodeStore, authContext })
+  zcodeAuthModels.setProvider(zcodeProvider)
+  const zcodeProfile = createApiKeyVendorProfile(
+    ZCODE_PROVIDER,
+    ZCODE_DISPLAY_NAME,
+    zcodeProvider,
+    'zcode-subscription.retryPolicy',
+  )
+  const zcodeProfiles = new Map([[ZCODE_PROVIDER, zcodeProfile]])
+  const zcodeAdapter = new PiAiAdapter({
+    profiles: () => zcodeProfiles,
+    resolveApiKey: async () => {
+      let credential
+      try {
+        credential = await zcodeStore.read(ZCODE_PROVIDER)
+      } catch (error) {
+        throw new LlmError('ZCode subscription authorization failed', 'AUTH_FAILED', { cause: error })
+      }
+      if (credential === undefined) {
+        throw new LlmError('ZCode subscription is not connected', 'MISSING_CREDENTIAL')
+      }
+      return undefined
+    },
+    auth: Object.freeze({ credentials: zcodeStore, authContext }),
+    resolveAttachments: () => ctx.get?.('attachments') ?? ctx.attachments,
+  })
+  ctx.llm.registerAdapter([ZCODE_PROVIDER], zcodeAdapter)
+  const zcodeAuth = createZcodeAuthService(zcodeAuthModels, zcodeStore)
+  const zcodeUsageReader = createZcodeUsageReader({ getAuth: () => zcodeAuthModels.getAuth(ZCODE_PROVIDER) })
+  const zcodeHandler = createZcodeRpcHandler(zcodeAuth, { usageReader: zcodeUsageReader })
+
+  const minimaxStore = new DshMinimaxCredentialStore(ctx.credentials, credentialRef(MINIMAX_CREDENTIAL_NAME))
+  const minimaxProvider = createMinimaxSubscriptionProvider()
+  const minimaxAuthModels = createModels({ credentials: minimaxStore, authContext })
+  minimaxAuthModels.setProvider(minimaxProvider)
+  const minimaxProfile = createApiKeyVendorProfile(
+    MINIMAX_PROVIDER,
+    MINIMAX_DISPLAY_NAME,
+    minimaxProvider,
+    'minimax-subscription.retryPolicy',
+  )
+  const minimaxProfiles = new Map([[MINIMAX_PROVIDER, minimaxProfile]])
+  const minimaxAdapter = new PiAiAdapter({
+    profiles: () => minimaxProfiles,
+    resolveApiKey: async () => {
+      let credential
+      try {
+        credential = await minimaxStore.read(MINIMAX_PROVIDER)
+      } catch (error) {
+        throw new LlmError('MiniMax subscription authorization failed', 'AUTH_FAILED', { cause: error })
+      }
+      if (credential === undefined) {
+        throw new LlmError('MiniMax subscription is not connected', 'MISSING_CREDENTIAL')
+      }
+      return undefined
+    },
+    auth: Object.freeze({ credentials: minimaxStore, authContext }),
+    resolveAttachments: () => ctx.get?.('attachments') ?? ctx.attachments,
+  })
+  ctx.llm.registerAdapter([MINIMAX_PROVIDER], minimaxAdapter)
+  const minimaxAuth = createMinimaxAuthService(minimaxAuthModels, minimaxStore)
+  const minimaxUsageReader = createMinimaxUsageReader({ getAuth: () => minimaxAuthModels.getAuth(MINIMAX_PROVIDER) })
+  const minimaxHandler = createMinimaxRpcHandler(minimaxAuth, { usageReader: minimaxUsageReader })
+
   // The account channel is a route on the DSH web server. The official
   // connection row does not wait for that server, so Connection (and this
   // plugin) can start before it listens. Open the channel once it exists and
   // again whenever it restarts; a host without one has no page to serve.
   ctx.inject(['webServer'], webCtx => {
     webCtx.effect(() => openAccountChannel(webCtx, CHANNEL, handler), 'kimi-subscription: loopback account RPC')
+    webCtx.effect(() => openAccountChannel(webCtx, ZCODE_CHANNEL, zcodeHandler), 'zcode-subscription: loopback account RPC')
+    webCtx.effect(() => openAccountChannel(webCtx, MINIMAX_CHANNEL, minimaxHandler), 'minimax-subscription: loopback account RPC')
   })
 }
 
@@ -221,3 +340,27 @@ export {
   parseKimiUsage,
 }
 export { KIMI_AUTO_SEARCH_PROVIDER_ID, KIMI_SEARCH_PROVIDER_ID, KIMI_SEARCH_URL, parseKimiSearchResponse } from './kimi-search.js'
+export {
+  createMinimaxAuthService,
+  createMinimaxRpcHandler,
+  createMinimaxSubscriptionProvider,
+  createMinimaxUsageReader,
+  DshMinimaxCredentialStore,
+  MINIMAX_CHANNEL,
+  MINIMAX_CREDENTIAL_NAME,
+  MINIMAX_DISPLAY_NAME,
+  MINIMAX_PROVIDER,
+  parseMinimaxUsage,
+} from './minimax-subscription.js'
+export {
+  createZcodeAuthService,
+  createZcodeRpcHandler,
+  createZcodeSubscriptionProvider,
+  createZcodeUsageReader,
+  DshZcodeCredentialStore,
+  parseZcodeUsage,
+  ZCODE_CHANNEL,
+  ZCODE_CREDENTIAL_NAME,
+  ZCODE_DISPLAY_NAME,
+  ZCODE_PROVIDER,
+} from './zcode-subscription.js'

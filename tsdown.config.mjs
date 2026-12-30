@@ -10,6 +10,8 @@ const hostExternal = [
   '@deepseek-ai/schemastery',
   '@earendil-works/pi-ai',
   '@earendil-works/pi-ai/providers/kimi-coding',
+  '@earendil-works/pi-ai/providers/minimax-cn',
+  '@earendil-works/pi-ai/providers/zai-coding-cn',
 ]
 const clientExternal = [
   'react',

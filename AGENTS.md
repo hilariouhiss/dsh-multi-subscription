@@ -7,9 +7,10 @@ This file governs the entire `dsh-kimi-subscription` repository. Use it whenever
 - Canonical repository: `https://github.com/BaronCyrus/dsh-kimi-subscription`
 - npm package: `dsh-kimi-subscription`
 - DSH plugin row: `kimi-subscription`
-- Model group display name: `Kimi subscription`
+- Model group display names: `Kimi subscription`, `ZCode subscription`, `MiniMax subscription`
 - Owner's canonical local checkout: `/Volumes/M.2/WorkSpace/dsh-kimi-subscription`
 - On another machine, treat the Git repository root as the canonical checkout.
+- Fork: this checkout is a fork of `BaronCyrus/dsh-kimi-subscription` v1.8.0 (MIT), upstream `https://github.com/BaronCyrus/dsh-kimi-subscription`. It keeps the Kimi subscription vendor unchanged and adds the API-key-only `zcode-subscription` and `minimax-subscription` vendors.
 
 Do not edit the obsolete copy under `ClaudeLession`. On the owner's machine, the `web` profile intentionally uses a local `link:` to this WorkSpace checkout for iteration. Preserve that link unless the user explicitly asks to replace it with an npm-installed version.
 
@@ -19,6 +20,7 @@ Do not edit the obsolete copy under `ClaudeLession`. On the owner's machine, the
 - Host code belongs in `src/index.js` and supporting Host modules.
 - Browser UI belongs in `src/client.jsx` and is built through the DSH client module wrapper in `tsdown.config.mjs`.
 - The subscription route must remain separate from generic `kimi-coding` and Kimi Open Platform routes.
+- The API-key-only vendors (`zcode-subscription`, `minimax-subscription`) follow the same isolation: each has its own provider id, DSH credential reference, settings section, composer entry, loopback RPC channel, region-aware model/usage hosts, and usage reader. They have no OAuth or device sign-in, and never fall back to an environment or pay-as-you-go key.
 - Never introduce a silent fallback to another provider or paid API.
 - Kimi Code subscriptions are for interactive use. Do not add batch automation, resale, or service-repackaging features.
 - The in-plugin update installs under the profile's own pnpm release-age policy. Never pass `--config.minimumReleaseAge` or edit `minimumReleaseAgeExclude` from the plugin. Bypassing the policy leaves a lockfile entry pnpm later rejects, and pnpm then refuses every plugin install in that profile until the version is 24 hours old. pnpm records an exact version it accepts early itself; a version it holds back is reported as pending.
@@ -41,6 +43,35 @@ Do not edit the obsolete copy under `ClaudeLession`. On the owner's machine, the
 - `.artifacts/` and `node_modules/` are ignored and must never be committed.
 - Update or add tests under `tests/` for behavior changes.
 - Update `README.md`, `CHANGELOG.md`, `SECURITY.md`, compatibility metadata, and third-party notices when the change affects their claims.
+
+## Module map
+
+- `src/index.js`: Host entry. Registers the Kimi subscription adapter and search providers, plus the `zcode-subscription` and `minimax-subscription` adapters, auth services, usage readers, retry policies, and loopback account channels (`/kimi-subscription`, `/zcode-subscription`, `/minimax-subscription`).
+- `src/vendor-credential.js`: Shared `DshApiKeyCredentialStore` (adapts DSH's managed credential service to pi-ai's typed store) and `createApiKeyRpcHandler` (maps `status`, `api-key/set`, `logout`, and `usage` endpoints with fixed browser-safe errors) for API-key-only vendors. `LEGAL_API_KEY` is the same printable-ASCII rule Kimi Code uses.
+- `src/vendor-usage.js`: Shared cached, single-flight usage reader (`createVendorUsageReader`); cache TTL 60 s, request timeout 15 s, `redirect: 'error'`, fixed error strings.
+- `src/zcode-subscription.js`: ZCode (`zcode-subscription`, `ZCode subscription`) provider, auth service, usage reader/parser, regions, and GLM Coding Plan catalog expansion (`glm-5.4`, `glm-5.3`, `glm-5.3-flash`, `glm-5`, `glm-4.6`).
+- `src/minimax-subscription.js`: MiniMax (`minimax-subscription`, `MiniMax subscription`) provider, auth service, usage reader/parser, regions, and M Plan catalog expansion (`MiniMax-M4`, `MiniMax-M3.1-Flash`, `MiniMax-M3`). M Plan keys are sent as `Authorization: Bearer`.
+- `src/client-vendors.js`: Browser-side vendor identities (`ZCODE_VENDOR`, `MINIMAX_VENDOR`), localized copy for the new settings sections and composer entries, and pure payload helpers (`apiKeySetPayload`, `normalizeRegion`, `normalizePlanType`, `formatPlanTypeLine`); imported by `src/client.jsx` and the offline tests.
+- `src/client.jsx`: Browser half. Registers settings sections `Kimi subscription`, `ZCode subscription`, and `MiniMax subscription` (ids `kimi-subscription`, `zcode-subscription`, `minimax-subscription`) and composer entries `kimi-subscription-usage`, `zcode-subscription-usage`, `minimax-subscription-usage`.
+- Vendor tests: `tests/zcode-subscription.test.mjs`, `tests/minimax-subscription.test.mjs`, and `tests/client-vendors.test.mjs`. Host-level tests (`tests/plugin-integration.test.mjs`, `tests/connection-compat.test.mjs`, `tests/retry-policy.test.mjs`, `tests/package-contract.test.mjs`) also cover the added vendors.
+- `lib/` is generated from `src/` by `pnpm run build`; edit `src/` only and never hand-edit `lib/index.js` or `lib/client.js`.
+
+## Subscription vendors
+
+| Vendor | Provider id | Credential reference | RPC channel | Settings section / id | Composer slot |
+| --- | --- | --- | --- | --- | --- |
+| Kimi Code (unchanged) | `kimi-subscription` | `KIMI_CODE_SUBSCRIPTION_CREDENTIAL` | `/kimi-subscription` | `Kimi subscription` / `kimi-subscription` | `kimi-subscription-usage` |
+| ZCode (Z.AI / BigModel GLM Coding Plan) | `zcode-subscription` | `ZCODE_SUBSCRIPTION_CREDENTIAL` | `/zcode-subscription` | `ZCode subscription` / `zcode-subscription` | `zcode-subscription-usage` |
+| MiniMax (M Plan, formerly Token Plan) | `minimax-subscription` | `MINIMAX_SUBSCRIPTION_CREDENTIAL` | `/minimax-subscription` | `MiniMax subscription` / `minimax-subscription` | `minimax-subscription-usage` |
+
+Hosts contacted by the new vendors:
+
+- ZCode `mainland-cn` (default): model API `https://open.bigmodel.cn/api/coding/paas/v4`, quota `https://open.bigmodel.cn/api/monitor/usage/quota/limit`.
+- ZCode `global`: model API `https://api.z.ai/api/coding/paas/v4`, quota `https://api.z.ai/api/monitor/usage/quota/limit`.
+- MiniMax `mainland-cn` (default): model API `https://api.minimax.cn/anthropic`, quota `https://api.minimax.cn/backend/account/token_plan/remains_percent`.
+- MiniMax `global`: model API `https://api.minimax.io/anthropic`, quota `https://api.minimax.io/backend/account/token_plan/remains_percent`. pi-ai's legacy catalog host `api.minimaxi.com` is accepted only as an input base URL and rewritten to the region's current host; the plugin itself contacts only `api.minimax.cn` and `api.minimax.io`.
+
+Each stored credential's region selects the host for both model and usage requests, and the plugin never retries the other region's host. ZCode usage sends the API key as plain `authorization` (no Bearer prefix); MiniMax model and usage requests send `Authorization: Bearer`. When organization and project are both stored for ZCode, the quota request adds `bigmodel-organization`, `bigmodel-project`, and `?type=1|2` (default `2` for an unset plan type).
 
 ## Required validation
 

@@ -26,6 +26,8 @@ A `dsh-kimi-subscription-1.8.0.tgz` downloaded from [GitHub Releases](https://gi
 
 The Plugins page lists only the profiles that exist in this deployment. If it reports that there is no manageable profile, the profile is not ready yet and should be initialized in the desktop application first. Before sharing diagnostics, check for and hide personal paths and sensitive configuration; never publish a whole config.
 
+This fork also adds **Settings → ZCode subscription** and **Settings → MiniMax subscription**, two vendors that accept only subscription API keys and have no OAuth or device sign-in. Installation, restart, and profile rules are the same as above; their sites, model groups, and quota are described below.
+
 Restart the desktop application after installation. For further local checks on a non-desktop profile, `dsh --profile <name> --dump-config` should show one `kimi-subscription` entry.
 
 ## Sign-in and credentials
@@ -39,6 +41,12 @@ The site is stored with the credential, as the official client keeps it with the
 Both sites are distinct from the pay-as-you-go Open Platform at `api.moonshot.ai` / `api.moonshot.cn`; keys and allowances are not interchangeable. It does not silently use an ambient Open Platform key as a fallback.
 
 DSH Host's credential service manages API keys and OAuth credentials. OAuth supports automatic refresh, but revoked authorization, invalid sessions, or connectivity problems can still require sign-in again. Automatic refresh is not a promise of permanent connectivity. See [SECURITY.md](../SECURITY.md).
+
+**ZCode subscription.** In **Settings → ZCode subscription**, choose the **ZCode site** — **China · bigmodel.cn** (default) or **International · z.ai** — enter a GLM Coding Plan **subscription API key** (not a pay-as-you-go key), and click **Connect**. Model requests go to `https://open.bigmodel.cn/api/coding/paas/v4` or `https://api.z.ai/api/coding/paas/v4`; usage requests go to `https://open.bigmodel.cn/api/monitor/usage/quota/limit` or `https://api.z.ai/api/monitor/usage/quota/limit`. The site is stored with the credential, and both model and usage requests go to the chosen site; to change sites, disconnect and connect again.
+
+The optional **organization**, **project**, and **plan type** under **Usage page headers (optional)** are for BigModel team plans and can be read from the request headers of the `bigmodel.cn` usage page. Plan type is `1` (personal) or `2` (team). Only when organization and project are both stored does the usage request send the `bigmodel-organization` and `bigmodel-project` headers and the `?type=` query parameter; filling just one of the two sends none of them. When both are filled and plan type is left unset, it is queried as `2` (team).
+
+**MiniMax subscription.** In **Settings → MiniMax subscription**, choose the **MiniMax site** — China (default) or International — enter a MiniMax M Plan (formerly Token Plan) **subscription API key**, and click **Connect**. The China site uses `https://api.minimax.cn/anthropic` for models and `https://api.minimax.cn/backend/account/token_plan/remains_percent` for usage; the International site uses `https://api.minimax.io/anthropic` and `https://api.minimax.io/backend/account/token_plan/remains_percent`. M Plan keys are sent as `Authorization: Bearer`, and the site is stored with the credential; to change sites, disconnect and connect again.
 
 ## Models and subscription access
 
@@ -61,6 +69,10 @@ The Kimi Open Platform [pricing page](https://platform.kimi.com/docs/pricing/cha
 
 When the backend explicitly reports that a model is outside the account's access or plan, the plugin translates that rejection into a readable model-access message. Other `401`, authentication, and network failures require their own diagnosis; not every `401` means an insufficient tier.
 
+**ZCode subscription.** Models appear under the **ZCode subscription** group. The plugin fills in `glm-5.4`, `glm-5.3`, `glm-5.3-flash`, `glm-5`, and `glm-4.6` in GLM Coding Plan order on top of pi-ai's catalog and keeps the catalog's remaining entries; `glm-5.4` declares image input. See [zcode-subscription.js](../src/zcode-subscription.js).
+
+**MiniMax subscription.** Models appear under **MiniMax subscription**. The plugin fills in `MiniMax-M4`, `MiniMax-M3.1-Flash`, and `MiniMax-M3` in M Plan order on top of pi-ai's catalog and keeps its remaining entries; `MiniMax-M4` and `MiniMax-M3.1-Flash` declare image input. See [minimax-subscription.js](../src/minimax-subscription.js).
+
 ## Quota
 
 Settings reads Kimi Code `/coding/v1/usages` on the connected site and presents the remaining percentages, used amounts, reset times, and booster information actually returned. The composer shows the five-hour, weekly, and monthly windows reported by the server (`5h`, `7d`, `mo`) and refreshes every 60 seconds.
@@ -68,6 +80,10 @@ Settings reads Kimi Code `/coding/v1/usages` on the connected site and presents 
 When the server reports both counts and ratios for the same window, the plugin keeps the counts and fills in a missing reset time. For example, 168 hours and 7 days count as one window. Settings uses `usages.limit_month_total` and `usages.limit_month_code` to show how much of the monthly allowance went to Code and other Kimi services. If the Code share is missing, the amounts conflict, or the reset times disagree, Settings keeps the monthly total and omits the breakdown.
 
 `5h 82%　7d 64%` is only a formatting example. It is not your balance or a promise that every account has those windows. If no usable reading is available, refresh usage in Settings and inspect the error; missing data does not mean zero quota. See [usage.js](../src/usage.js) and [client.jsx](../src/client.jsx).
+
+**ZCode subscription.** Settings reads GLM Coding Plan usage from the connected site's `/api/monitor/usage/quota/limit` and shows remaining percentages, used amounts, and reset times for the 5-hour, 7-day, and monthly windows. When a `ZCode subscription` model is selected, the composer shows the `5h`, `7d`, and `mo` remaining percentages returned by the server, with reset times in the tooltip, refreshing every 60 seconds. With organization and project stored, usage requests carry the `bigmodel-organization` and `bigmodel-project` headers and the `?type=` plan query. See [zcode-subscription.js](../src/zcode-subscription.js) and [vendor-usage.js](../src/vendor-usage.js).
+
+**MiniMax subscription.** Settings reads M Plan usage from the connected site's `/backend/account/token_plan/remains_percent`, reading only the `general` row's 5-hour and 7-day windows (a window marked as having no allowance is omitted); there is no monthly window. When a `MiniMax subscription` model is selected, the composer shows `5h` and `7d` remaining percentages with reset times in the tooltip, refreshing every 60 seconds. See [minimax-subscription.js](../src/minimax-subscription.js) and [vendor-usage.js](../src/vendor-usage.js).
 
 ## Web search and Codex coexistence
 
@@ -100,6 +116,8 @@ The intended composed route sends Kimi models to Kimi search, Codex models to th
 **K2.7 Code Highspeed reports `does not support reasoning effort`.** This model takes no thinking effort, and the model picker shows no Effort row for it. If a conversation picked a level for it earlier, pick another model in the model picker and then K2.7 Code Highspeed again: picking a model in the list sends no effort level.
 
 **No quota badge.** Select a model from `Kimi subscription`, then refresh usage in Settings. Share only a sanitized error, never the raw account response.
+
+**ZCode or MiniMax connection fails or shows no quota.** Check that the selected site matches where the subscription is registered and that you entered a subscription API key rather than a pay-as-you-go key. ZCode team plans need the organization and project values from the `bigmodel.cn` usage page request headers; without both, usage requests omit the organization, project, and plan type fields. MiniMax M Plan keys are sent as `Authorization: Bearer`. Never paste keys into an issue.
 
 **Unexpected search provider.** Check the Kimi search option, the Codex plugin if installed, and the marked block in the relevant profile. Do not remove the entire `cordis.patch.yml` to undo one search setting.
 

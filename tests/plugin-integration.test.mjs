@@ -8,7 +8,17 @@ import { Context } from '@deepseek-ai/cordis'
 import { LocalAttachmentStore } from '@deepseek-ai/dsh-attachment-local'
 import { LlmRuntime } from '@deepseek-ai/dsh-llm'
 
-import { apply, DISPLAY_NAME, PROVIDER } from '../src/index.js'
+import {
+  apply,
+  DISPLAY_NAME,
+  MINIMAX_CHANNEL,
+  MINIMAX_DISPLAY_NAME,
+  MINIMAX_PROVIDER,
+  PROVIDER,
+  ZCODE_CHANNEL,
+  ZCODE_DISPLAY_NAME,
+  ZCODE_PROVIDER,
+} from '../src/index.js'
 import { apiKeyOf, kimiModelUrl, systemPromptsOf, thinkingFieldsOf, toolsOf } from './support/kimi-protocol.mjs'
 
 // Thinking fields a request body sent, by name; empty when it sent none.
@@ -24,12 +34,27 @@ function fakeContext(attachments = {}) {
   const registered = []
   const handled = []
   const searchProviders = []
+  const credentialsByRef = new Map()
   let credential
+  let latest
   const ctx = {
     credentials: {
-      async resolve() { return credential === undefined ? undefined : { value: credential } },
-      async set(_ref, value) { credential = value },
-      async unset() { credential = undefined },
+      async resolve(ref) {
+        const value = ref === undefined
+          ? latest
+          : credentialsByRef.has(ref) ? credentialsByRef.get(ref) : credential
+        return value === undefined ? undefined : { value }
+      },
+      async set(ref, value) {
+        if (ref === undefined) credential = value
+        else credentialsByRef.set(ref, value)
+        latest = value
+      },
+      async unset(ref) {
+        if (ref === undefined) credential = undefined
+        else credentialsByRef.delete(ref)
+        latest = undefined
+      },
     },
     llm: {
       registerAdapter(providers, adapter) {
@@ -76,7 +101,7 @@ function fakeContext(attachments = {}) {
 test('plugin registers an isolated Kimi subscription group and loopback auth RPC', async () => {
   const host = fakeContext()
   apply(host.ctx)
-  assert.deepEqual(host.registered.map(item => item.providers), [[PROVIDER]])
+  assert.deepEqual(host.registered.map(item => item.providers), [[PROVIDER], [ZCODE_PROVIDER], [MINIMAX_PROVIDER]])
   const adapter = host.registered[0].adapter
   assert.deepEqual(adapter.providerInfo(PROVIDER), { id: PROVIDER, name: DISPLAY_NAME })
   const retryPolicy = adapter.providerRetryPolicy(PROVIDER)
@@ -84,13 +109,23 @@ test('plugin registers an isolated Kimi subscription group and loopback auth RPC
   assert.equal(retryPolicy.maxRetries, 5)
   assert.ok(retryPolicy.retryableCodes.includes('AUTH'))
 
-  assert.equal(host.handled.length, 1)
-  assert.equal(host.handled[0].channel, '/kimi-subscription')
-  assert.deepEqual(host.handled[0].options, { authority: 'loopback' })
+  assert.equal(host.handled.length, 3)
+  assert.deepEqual(host.handled.map(item => item.channel), ['/kimi-subscription', ZCODE_CHANNEL, MINIMAX_CHANNEL])
+  for (const item of host.handled) assert.deepEqual(item.options, { authority: 'loopback' })
   const status = await host.handled[0].handler('status', {}, new AbortController().signal)
   assert.deepEqual(status, {
     ok: true,
     value: { authenticated: false, provider: PROVIDER },
+  })
+  const zcodeStatus = await host.handled[1].handler('status', {}, new AbortController().signal)
+  assert.deepEqual(zcodeStatus, {
+    ok: true,
+    value: { authenticated: false, provider: ZCODE_PROVIDER },
+  })
+  const minimaxStatus = await host.handled[2].handler('status', {}, new AbortController().signal)
+  assert.deepEqual(minimaxStatus, {
+    ok: true,
+    value: { authenticated: false, provider: MINIMAX_PROVIDER },
   })
 
   assert.deepEqual(host.searchProviders.map(provider => provider.id), [
@@ -108,7 +143,7 @@ test('plugin registers an isolated Kimi subscription group and loopback auth RPC
 // rpc.handle registers the route on Connection's own context, which the
 // official row gives no webServer. The plugin hands Connection its own web
 // context instead, so the route resolves the server the plugin waited for.
-test('the account channel is registered with the plugin’s own web context as its owner', () => {
+test('the account channels are registered with the plugin’s own web context as their owner', () => {
   const host = fakeContext()
   const registrations = []
   host.ctx.connection.register = (owner, channel, handler, options) => {
@@ -117,11 +152,12 @@ test('the account channel is registered with the plugin’s own web context as i
   }
   apply(host.ctx)
   assert.equal(host.handled.length, 0)
-  assert.equal(registrations.length, 1)
-  assert.equal(registrations[0].owner, host.ctx)
-  assert.equal(registrations[0].channel, '/kimi-subscription')
-  assert.equal(typeof registrations[0].handler, 'function')
-  assert.deepEqual(registrations[0].options, { authority: 'loopback' })
+  assert.deepEqual(registrations.map(item => item.channel), ['/kimi-subscription', ZCODE_CHANNEL, MINIMAX_CHANNEL])
+  for (const registration of registrations) {
+    assert.equal(registration.owner, host.ctx)
+    assert.equal(typeof registration.handler, 'function')
+    assert.deepEqual(registration.options, { authority: 'loopback' })
+  }
 })
 
 test('plugin activates on DSH 0.1.7 settings, which has no register method', async () => {
@@ -562,4 +598,219 @@ test('a key connected before regions existed still calls the mainland-China site
     kimiModelUrl('https://api.kimi.com'),
     'https://api.kimi.com/coding/v1/usages',
   ])
+})
+
+const ZCODE_TEST_KEY = 'FAKE_ZCODE_SUBSCRIPTION_KEY_FOR_TESTS'
+const MINIMAX_TEST_KEY = 'sk-cp-FAKE_SUBSCRIPTION_KEY_FOR_TESTS'
+
+const adapterFor = (host, provider) => host.registered.find(item => item.providers.includes(provider)).adapter
+const handlerFor = (host, channel) => host.handled.find(item => item.channel === channel).handler
+
+// Answer the requests a subscription test expects and record every request
+// that left, including the headers the model SDK actually sent.
+function recordSubscriptionRequests(answers) {
+  const requests = []
+  const realFetch = globalThis.fetch
+  globalThis.fetch = async (input, init) => {
+    const url = String(input instanceof Request ? input.url : input)
+    requests.push({
+      url,
+      headers: new Headers(init?.headers ?? {}),
+      body: typeof init?.body === 'string' ? init.body : undefined,
+    })
+    const match = answers.find(entry => entry.match(url))
+    if (match !== undefined) {
+      return new Response(JSON.stringify(match.body), {
+        status: match.status ?? 200,
+        headers: { 'content-type': 'application/json' },
+      })
+    }
+    return new Response(JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: 'offline test' } }), {
+      status: 400,
+      headers: { 'content-type': 'application/json' },
+    })
+  }
+  return { requests, restore: () => { globalThis.fetch = realFetch } }
+}
+
+test('ZCode and MiniMax adapters expose separate subscription groups and retry policies', () => {
+  const host = fakeContext()
+  apply(host.ctx)
+  for (const [provider, displayName] of [[ZCODE_PROVIDER, ZCODE_DISPLAY_NAME], [MINIMAX_PROVIDER, MINIMAX_DISPLAY_NAME]]) {
+    const adapter = adapterFor(host, provider)
+    assert.deepEqual(adapter.providerInfo(provider), { id: provider, name: displayName })
+    const policy = adapter.providerRetryPolicy(provider)
+    assert.equal(policy.mode, 'normal')
+    assert.equal(policy.maxRetries, 5)
+    assert.ok(policy.retryableCodes.includes('RATE_LIMIT'))
+    assert.ok(Object.isFrozen(policy))
+  }
+})
+
+test('unconnected ZCode and MiniMax subscriptions never fail the model listing', async () => {
+  const host = fakeContext()
+  apply(host.ctx)
+  for (const provider of [ZCODE_PROVIDER, MINIMAX_PROVIDER]) {
+    assert.deepEqual(await adapterFor(host, provider).listModels(provider), [])
+  }
+})
+
+test('a global ZCode key sends model and quota requests to z.ai with context headers', async () => {
+  const host = fakeContext()
+  apply(host.ctx)
+  const handler = handlerFor(host, ZCODE_CHANNEL)
+  const signal = new AbortController().signal
+  const saved = await handler('api-key/set', {
+    apiKey: `  ${ZCODE_TEST_KEY}  `,
+    region: 'global',
+    organization: '  org-1  ',
+    project: '  project-1  ',
+    planType: 1,
+  }, signal)
+  assert.deepEqual(saved, {
+    ok: true,
+    value: {
+      authenticated: true,
+      provider: ZCODE_PROVIDER,
+      method: 'api_key',
+      region: 'global',
+      organization: 'org-1',
+      project: 'project-1',
+      planType: 1,
+    },
+  })
+  assert.doesNotMatch(JSON.stringify(saved), new RegExp(ZCODE_TEST_KEY, 'u'))
+  const usagePayload = {
+    code: 200,
+    success: true,
+    data: {
+      level: 'pro',
+      limits: [
+        { type: 'CREDIT_LIMIT', unit: 3, number: 5, usage: 12000, currentValue: 8789, remaining: 3210, percentage: 73, nextResetTime: 1792150266904 },
+        { type: 'CREDIT_LIMIT', unit: 6, number: 1, usage: 60000, currentValue: 5000, remaining: 55000, percentage: 8, nextResetTime: 1792755066904 },
+      ],
+    },
+  }
+  const recorder = recordSubscriptionRequests([{ match: url => url.includes('/monitor/usage/quota/limit'), body: usagePayload }])
+  try {
+    const adapter = adapterFor(host, ZCODE_PROVIDER)
+    await drain(adapter.stream({ provider: ZCODE_PROVIDER, model: 'glm-5.4', messages: question })).catch(() => {})
+    assert.equal(recorder.requests.length, 1)
+    const modelRequest = recorder.requests[0]
+    assert.ok(modelRequest.url.startsWith('https://api.z.ai/api/coding/paas/v4/'), modelRequest.url)
+    assert.equal(modelRequest.headers.get('authorization'), `Bearer ${ZCODE_TEST_KEY}`)
+    assert.equal(JSON.parse(modelRequest.body).model, 'glm-5.4')
+    const usage = await handler('usage', { force: true }, signal)
+    assert.equal(usage.ok, true)
+    assert.deepEqual(usage.value.limits.map(row => row.window), [
+      { duration: 5, unit: 'hour' },
+      { duration: 7, unit: 'day' },
+    ])
+    assert.equal(usage.value.limits[0].remainingPercent, 27)
+    assert.ok(usage.value.fetchedAt > 0)
+    assert.doesNotMatch(JSON.stringify(usage), new RegExp(ZCODE_TEST_KEY, 'u'))
+  } finally {
+    recorder.restore()
+  }
+  assert.equal(recorder.requests.length, 2)
+  const usageRequest = recorder.requests[1]
+  assert.equal(usageRequest.url, 'https://api.z.ai/api/monitor/usage/quota/limit?type=1')
+  assert.equal(usageRequest.headers.get('authorization'), ZCODE_TEST_KEY)
+  assert.equal(usageRequest.headers.get('bigmodel-organization'), 'org-1')
+  assert.equal(usageRequest.headers.get('bigmodel-project'), 'project-1')
+  assert.equal(usageRequest.headers.get('accept'), 'application/json')
+})
+
+test('a global MiniMax key sends model and quota requests to minimax.io with Bearer auth', async () => {
+  const host = fakeContext()
+  apply(host.ctx)
+  const handler = handlerFor(host, MINIMAX_CHANNEL)
+  const signal = new AbortController().signal
+  const saved = await handler('api-key/set', {
+    apiKey: ` ${MINIMAX_TEST_KEY} `,
+    region: 'global',
+    organization: 'ignored-organization',
+    project: 'ignored-project',
+    planType: 1,
+  }, signal)
+  assert.deepEqual(saved, {
+    ok: true,
+    value: {
+      authenticated: true,
+      provider: MINIMAX_PROVIDER,
+      method: 'api_key',
+      region: 'global',
+    },
+  })
+  assert.doesNotMatch(JSON.stringify(saved), new RegExp(MINIMAX_TEST_KEY, 'u'))
+  const usagePayload = {
+    model_remains: [{
+      model_name: 'general',
+      current_interval_used_percent: '8%',
+      current_interval_total_percent: '100%',
+      current_interval_status: 1,
+      end_time: 1796731215319,
+      current_weekly_used_percent: '19%',
+      current_weekly_total_percent: '100%',
+      current_weekly_status: 1,
+      weekly_end_time: 1797274352477,
+    }],
+    base_resp: { status_code: 0, status_msg: 'success' },
+  }
+  const recorder = recordSubscriptionRequests([{ match: url => url.includes('/backend/account/token_plan/remains_percent'), body: usagePayload }])
+  try {
+    const adapter = adapterFor(host, MINIMAX_PROVIDER)
+    await drain(adapter.stream({ provider: MINIMAX_PROVIDER, model: 'MiniMax-M4', messages: question })).catch(() => {})
+    assert.equal(recorder.requests.length, 1)
+    const modelRequest = recorder.requests[0]
+    assert.ok(modelRequest.url.startsWith('https://api.minimax.io/anthropic/'), modelRequest.url)
+    assert.equal(modelRequest.headers.get('authorization'), `Bearer ${MINIMAX_TEST_KEY}`)
+    assert.equal(modelRequest.headers.get('x-api-key'), null)
+    assert.equal(JSON.parse(modelRequest.body).model, 'MiniMax-M4')
+    const usage = await handler('usage', { force: true }, signal)
+    assert.equal(usage.ok, true)
+    assert.deepEqual(usage.value.limits.map(row => [row.window, row.remainingPercent]), [
+      [{ duration: 5, unit: 'hour' }, 92],
+      [{ duration: 7, unit: 'day' }, 81],
+    ])
+    assert.ok(usage.value.fetchedAt > 0)
+    assert.doesNotMatch(JSON.stringify(usage), new RegExp(MINIMAX_TEST_KEY, 'u'))
+  } finally {
+    recorder.restore()
+  }
+  assert.equal(recorder.requests.length, 2)
+  const usageRequest = recorder.requests[1]
+  assert.equal(usageRequest.url, 'https://api.minimax.io/backend/account/token_plan/remains_percent')
+  assert.equal(usageRequest.headers.get('authorization'), `Bearer ${MINIMAX_TEST_KEY}`)
+})
+
+test('DSH validates the metadata of every ZCode and MiniMax subscription model', async t => {
+  const root = new Context()
+  t.after(() => root.fiber.dispose())
+  await root.plugin(LlmRuntime)
+  const llm = root.get('llm')
+  const host = fakeContext()
+  apply(host.ctx)
+  const signal = new AbortController().signal
+  await handlerFor(host, ZCODE_CHANNEL)('api-key/set', { apiKey: ZCODE_TEST_KEY }, signal)
+  await handlerFor(host, MINIMAX_CHANNEL)('api-key/set', { apiKey: MINIMAX_TEST_KEY }, signal)
+  const expected = [
+    [ZCODE_PROVIDER, ['glm-5.4', 'glm-5.3', 'glm-5.3-flash', 'glm-5', 'glm-4.6']],
+    [MINIMAX_PROVIDER, ['MiniMax-M4', 'MiniMax-M3.1-Flash', 'MiniMax-M3']],
+  ]
+  for (const [provider, required] of expected) {
+    const adapter = adapterFor(host, provider)
+    llm.registerAdapter([provider], adapter)
+    const listed = await llm.listModels(provider)
+    const ids = listed.map(model => model.id)
+    for (const id of required) assert.ok(ids.includes(id), `${provider} lists ${id}`)
+    for (const { id } of listed) {
+      const resolved = await llm.resolveModelInfo(provider, id)
+      assert.equal(resolved.provider, provider)
+      assert.ok(resolved.context.contextWindow > 0)
+    }
+  }
+  assert.equal((await llm.resolveModelInfo(ZCODE_PROVIDER, 'glm-5.4')).context.contextWindow, 1000000)
+  assert.equal((await llm.resolveModelInfo(ZCODE_PROVIDER, 'glm-5')).context.contextWindow, 200000)
+  assert.equal((await llm.resolveModelInfo(MINIMAX_PROVIDER, 'MiniMax-M4')).context.contextWindow, 1000000)
 })

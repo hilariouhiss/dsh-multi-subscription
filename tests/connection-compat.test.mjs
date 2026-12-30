@@ -11,9 +11,12 @@ import * as currentConnection from '@deepseek-ai/dsh-client-connection'
 import { load } from 'js-yaml'
 import { CHANNEL, PROVIDER } from '../src/constants.js'
 import * as kimiPlugin from '../src/index.js'
+import { MINIMAX_CHANNEL } from '../src/minimax-subscription.js'
+import { ZCODE_CHANNEL } from '../src/zcode-subscription.js'
 import * as legacyConnection from 'connection-legacy'
 
 const bundle = load(await readFile(new URL('../cordis.patch.yml', import.meta.url), 'utf8'))
+const CHANNELS = [CHANNEL, ZCODE_CHANNEL, MINIMAX_CHANNEL]
 
 // The service the official connection row reads trustedHosts from. dsh web and
 // desktop share that row; DSH 0.2.1 renamed the service.
@@ -175,14 +178,16 @@ async function withHome(run) {
   }
 }
 
-async function assertRejectsUnauthenticated(routes) {
+async function assertRejectsUnauthenticated(routes, channels = [CHANNEL]) {
   // The account channel is Connection's own route behind its authentication fence.
-  let status, body
-  await routes.get(CHANNEL).handler({ headers: { host: 'localhost' }, method: 'POST' }, {
-    writeHead(value) { status = value }, end(value) { body = value },
-  })
-  assert.equal(status, 401)
-  assert.equal(body, 'unauthorized')
+  for (const channel of channels) {
+    let status, body
+    await routes.get(channel).handler({ headers: { host: 'localhost' }, method: 'POST' }, {
+      writeHead(value) { status = value }, end(value) { body = value },
+    })
+    assert.equal(status, 401)
+    assert.equal(body, 'unauthorized')
+  }
 }
 
 test('shipped bundle inserts the plugin row and patches no official row', () => {
@@ -228,7 +233,7 @@ for (const version of Object.keys(STARTUP_SERVICE)) {
     }
   })
 
-  test(`DSH ${version}: shipped bundle opens the account channel on the official row and disposes it`, async () => {
+  test(`DSH ${version}: shipped bundle opens the account channels on the official row and disposes them`, async () => {
     await withHome(async () => {
       const host = await mount(bundle, { host: version, fullPlugin: true })
       try {
@@ -236,8 +241,8 @@ for (const version of Object.keys(STARTUP_SERVICE)) {
         const row = host.rows.find(item => item.id === 'connection')
         assert.deepEqual(row.inject, [startup])
         assert.deepEqual(row.config, { trustedHosts: { __jsExpr: `ctx.${startup}.trustedHosts` } })
-        assert.deepEqual([...host.routes.keys()], [CHANNEL])
-        await assertRejectsUnauthenticated(host.routes)
+        assert.deepEqual([...host.routes.keys()], CHANNELS)
+        await assertRejectsUnauthenticated(host.routes, CHANNELS)
         await removeEntry(host.loader, 'kimi-subscription')
         assert.equal(host.routes.size, 0)
       } finally {
@@ -255,15 +260,15 @@ test('account channel opens once the web server starts after the plugin, and aga
       assert.equal(stateOf(host.loader, 'connection'), ACTIVE)
       assert.equal(host.routes.size, 0)
       await host.startWebServer()
-      assert.deepEqual([...host.routes.keys()], [CHANNEL])
-      await assertRejectsUnauthenticated(host.routes)
+      assert.deepEqual([...host.routes.keys()], CHANNELS)
+      await assertRejectsUnauthenticated(host.routes, CHANNELS)
       await host.stopWebServer()
       assert.equal(host.routes.size, 0)
       await host.startWebServer()
       assert.equal(stateOf(host.loader, 'kimi-subscription'), ACTIVE)
-      assert.deepEqual([...host.routes.keys()], [CHANNEL])
+      assert.deepEqual([...host.routes.keys()], CHANNELS)
       // The channel is on the running server, and nothing stayed on the stopped one.
-      assert.deepEqual(host.servers.map(routes => routes.size), [0, 1])
+      assert.deepEqual(host.servers.map(routes => routes.size), [0, CHANNELS.length])
       // Connection never restarted with the web server, and its row still does
       // not wait for one.
       assert.equal(host.connectionStarts, 1)

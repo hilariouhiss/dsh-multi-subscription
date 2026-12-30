@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Button, Input } from '@deepseek-ai/dsh-client-ui-primitives'
 
+import {
+  MINIMAX_VENDOR,
+  ZCODE_VENDOR,
+  apiKeySetPayload,
+  formatPlanTypeLine,
+  normalizePlanType,
+} from './client-vendors.js'
 import { formatKimiComposerQuota, selectKimiComposerQuota } from './composer-quota.js'
 import { CHANNEL, PROVIDER } from './constants.js'
 import { readLoginProgress } from './login-progress.js'
@@ -225,7 +232,7 @@ const STYLE = `
 .kimiSubscriptionRow{display:flex;align-items:center;justify-content:space-between;gap:12px}.kimiSubscriptionStatus{display:flex;align-items:center;gap:8px;font-size:14px;line-height:22px;font-weight:500}
 .kimiSubscriptionDot{width:8px;height:8px;border-radius:50%;background:var(--dsw-alias-label-dimmed)}.kimiSubscriptionDot[data-state=connected]{background:var(--dsw-alias-state-success-primary)}.kimiSubscriptionDot[data-state=disconnected]{background:var(--dsw-alias-state-error-primary)}
 .kimiSubscriptionMethod{color:var(--dsw-alias-label-tertiary);font-size:12px;line-height:18px}.kimiSubscriptionActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.kimiSubscriptionForm,.kimiSubscriptionFlow{display:flex;flex-direction:column;gap:10px}.kimiSubscriptionInput{width:100%;box-sizing:border-box}.kimiSubscriptionDivider{display:flex;align-items:center;gap:10px;color:var(--dsw-alias-label-dimmed);font-size:12px}.kimiSubscriptionDivider::before,.kimiSubscriptionDivider::after{content:'';height:1px;flex:1;background:var(--dsw-alias-border-l2)}
+.kimiSubscriptionForm,.kimiSubscriptionFlow{display:flex;flex-direction:column;gap:10px}.kimiSubscriptionInput{width:100%;box-sizing:border-box}.kimiSubscriptionSelect{width:100%;box-sizing:border-box;height:36px;padding:0 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit;font-size:13px}.kimiSubscriptionDivider{display:flex;align-items:center;gap:10px;color:var(--dsw-alias-label-dimmed);font-size:12px}.kimiSubscriptionDivider::before,.kimiSubscriptionDivider::after{content:'';height:1px;flex:1;background:var(--dsw-alias-border-l2)}
 .kimiSubscriptionDevice{padding:12px 14px;border-radius:10px;background:var(--dsw-alias-bg-module-platform)}.kimiSubscriptionCode{width:max-content;max-width:100%;font:600 17px/24px ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.08em;overflow-wrap:anywhere}
 .kimiSubscriptionError{color:var(--dsw-alias-state-error-primary);font-size:13px;line-height:20px}.kimiSubscriptionPolicy{padding-top:2px;color:var(--dsw-alias-label-dimmed);font-size:11px;line-height:18px}
 .kimiUsageHeader{display:flex;align-items:center;justify-content:space-between;gap:12px}.kimiUsageList{display:flex;flex-direction:column;gap:14px}.kimiUsageItem{display:flex;flex-direction:column;gap:6px}.kimiUsageMeta{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:13px;line-height:20px}.kimiUsageLabel{font-weight:500}.kimiUsageNumbers{color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}.kimiUsageTrack{height:7px;overflow:hidden;border-radius:999px;background:var(--dsw-alias-bg-module-platform)}.kimiUsageFill{height:100%;border-radius:inherit;background:var(--dsw-alias-brand-primary);transition:width .2s ease}.kimiUsageReset{color:var(--dsw-alias-label-tertiary);font-size:11px;line-height:18px}.kimiUsageWallet{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:10px;border-top:1px solid var(--dsw-alias-border-l2);font-size:13px;line-height:20px}
@@ -269,7 +276,7 @@ function quotaLabel(row, index, t) {
     .replace('{unit}', t(row.window.unit))
 }
 
-function UsageCard({ call, t }) {
+function UsageCard({ call, t, planLabel }) {
   const [usage, setUsage] = useState()
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -299,7 +306,10 @@ function UsageCard({ call, t }) {
   const rows = usage === undefined ? [] : [usage.summary, ...usage.limits].filter(Boolean)
   return <div className="kimiSubscriptionCard">
     <div className="kimiUsageHeader">
-      <h3>{t('usageTitle')}</h3>
+      <div>
+        <h3>{t('usageTitle')}</h3>
+        {planLabel !== undefined ? <div className="kimiSubscriptionMethod">{planLabel}</div> : null}
+      </div>
       <Button type="button" variant="outline" disabled={loading} onClick={() => load(true)}>{loading ? t('refreshingUsage') : t('refreshUsage')}</Button>
     </div>
     {loading && usage === undefined ? <p className="kimiSubscriptionHint" role="status">{t('usageLoading')}</p> : null}
@@ -405,7 +415,7 @@ function VersionCard({ call, t }) {
   </div>
 }
 
-function useQuickUsage(rpc, enabled) {
+function useQuickUsage(rpc, enabled, channel = CHANNEL) {
   const [quota, setQuota] = useState()
   useEffect(() => {
     if (!enabled) {
@@ -418,13 +428,13 @@ function useQuickUsage(rpc, enabled) {
       if (loading) return
       loading = true
       try {
-        const account = unwrap(await rpc.call(CHANNEL, 'status', {}))
+        const account = unwrap(await rpc.call(channel, 'status', {}))
         if (!live) return
         if (account?.authenticated !== true) {
           setQuota(undefined)
           return
         }
-        const usage = unwrap(await rpc.call(CHANNEL, 'usage', { force: false }))
+        const usage = unwrap(await rpc.call(channel, 'usage', { force: false }))
         if (live) setQuota(selectKimiComposerQuota(usage))
       } catch {
         if (live) setQuota(undefined)
@@ -441,7 +451,7 @@ function useQuickUsage(rpc, enabled) {
       window.clearInterval(timer)
       window.removeEventListener(QUICK_USAGE_REFRESH_EVENT, refresh)
     }
-  }, [rpc, enabled])
+  }, [rpc, enabled, channel])
   return quota
 }
 
@@ -452,6 +462,25 @@ function KimiComposerUsage({ rpc, t, directory }) {
   )
   const enabled = modelState.current?.provider === PROVIDER
   const quota = useQuickUsage(rpc, enabled)
+  const display = formatKimiComposerQuota(quota)
+  if (!enabled || display === undefined) return null
+  const label = t('quickUsageStatus').replace('{value}', display)
+  const resetDetails = [
+    quota.fiveHour?.resetAt ? `5h ${t('resetAt')} ${formatReset(quota.fiveHour.resetAt)}` : undefined,
+    quota.sevenDay?.resetAt ? `7d ${t('resetAt')} ${formatReset(quota.sevenDay.resetAt)}` : undefined,
+    quota.monthly?.resetAt ? `${t('monthlyQuota')} ${t('resetAt')} ${formatReset(quota.monthly.resetAt)}` : undefined,
+  ].filter(Boolean)
+  const title = resetDetails.length === 0 ? label : `${label}\n${resetDetails.join('\n')}`
+  return <span className="kimiComposerUsage" role="status" aria-label={label} title={title}>{display}</span>
+}
+
+function VendorComposerUsage({ rpc, t, directory, vendor }) {
+  const modelState = useSyncExternalStore(
+    listener => directory.subscribe(listener),
+    () => directory.getSnapshot(),
+  )
+  const enabled = modelState.current?.provider === vendor.provider
+  const quota = useQuickUsage(rpc, enabled, vendor.channel)
   const display = formatKimiComposerQuota(quota)
   if (!enabled || display === undefined) return null
   const label = t('quickUsageStatus').replace('{value}', display)
@@ -510,6 +539,131 @@ function SearchProviderCard({ call, t }) {
     </div> : null}
     {pref?.codexDetected === true ? <p className="kimiSubscriptionHint" role="note">{t('searchCodexDetected')}</p> : null}
   </div>
+}
+
+function VendorSection({ rpc, t, vendor }) {
+  const [account, setAccount] = useState()
+  const [accountError, setAccountError] = useState(false)
+  const [apiKey, setApiKey] = useState('')
+  const [region, setRegion] = useState(DEFAULT_REGION)
+  const [organization, setOrganization] = useState('')
+  const [project, setProject] = useState('')
+  const [planType, setPlanType] = useState(undefined)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState()
+  const generation = useRef(0)
+  const call = (endpoint, payload = {}) => rpc.call(vendor.channel, endpoint, payload).then(unwrap)
+
+  useEffect(() => {
+    if (regionKey(account?.region) !== undefined) setRegion(account.region)
+  }, [account?.region])
+
+  const loadAccount = () => {
+    const current = ++generation.current
+    setAccount(undefined)
+    setAccountError(false)
+    setError(undefined)
+    void call('status').then(value => {
+      if (generation.current === current) setAccount(value)
+    }).catch(() => {
+      if (generation.current === current) setAccountError(true)
+    })
+  }
+
+  useEffect(() => {
+    loadAccount()
+    return () => { generation.current += 1 }
+  }, [])
+
+  const connect = event => {
+    event.preventDefault()
+    const value = apiKey.trim()
+    if (value.length === 0) return
+    setBusy(true)
+    setError(undefined)
+    void call('api-key/set', apiKeySetPayload(vendor, { apiKey: value, region, organization, project, planType })).then(next => {
+      setApiKey('')
+      setAccount(next)
+    }).catch(() => setError('failed')).finally(() => setBusy(false))
+  }
+
+  const logout = () => {
+    setBusy(true)
+    setError(undefined)
+    void call('logout').then(next => {
+      setAccount(next)
+    }).catch(() => setError('failed')).finally(() => setBusy(false))
+  }
+
+  if (accountError) {
+    return <section className="kimiSubscription">
+      <h2>{t('title')}</h2>
+      <div className="kimiSubscriptionCard">
+        <p className="kimiSubscriptionError" role="alert">{t('loadFailed')}</p>
+        <div className="kimiSubscriptionActions"><Button type="button" variant="outline" onClick={loadAccount}>{t('retry')}</Button></div>
+      </div>
+    </section>
+  }
+
+  const signedIn = account?.authenticated === true
+  const ready = account !== undefined
+  const connectedRegionKey = regionKey(account?.region)
+  const planLabel = formatPlanTypeLine(account?.planType, t)
+  const organizationLine = vendor.hasApiKeyMetadata && typeof account?.organization === 'string' && account.organization.length > 0
+    ? t('organizationLine').replace('{value}', account.organization)
+    : undefined
+  const projectLine = vendor.hasApiKeyMetadata && typeof account?.project === 'string' && account.project.length > 0
+    ? t('projectLine').replace('{value}', account.project)
+    : undefined
+  const radioName = `${vendor.provider}-region`
+
+  return <section className="kimiSubscription">
+    <h2>{t('title')}</h2>
+    <p className="kimiSubscriptionIntro">{t('intro')}</p>
+    <div className="kimiSubscriptionCard">
+      <div className="kimiSubscriptionRow">
+        <div>
+          <div className="kimiSubscriptionStatus" role="status" aria-live="polite">
+            <span className="kimiSubscriptionDot" data-state={ready ? signedIn ? 'connected' : 'disconnected' : 'loading'} aria-hidden="true" />
+            {ready ? signedIn ? t('connected') : t('disconnected') : t('loading')}
+          </div>
+          {signedIn ? <div className="kimiSubscriptionMethod">{t('methodApiKey')}</div> : null}
+          {signedIn && connectedRegionKey !== undefined ? <div className="kimiSubscriptionMethod">{t('connectedRegion').replace('{region}', t(connectedRegionKey))}</div> : null}
+          {signedIn && organizationLine !== undefined ? <div className="kimiSubscriptionMethod">{organizationLine}</div> : null}
+          {signedIn && projectLine !== undefined ? <div className="kimiSubscriptionMethod">{projectLine}</div> : null}
+          {signedIn && planLabel !== undefined ? <div className="kimiSubscriptionMethod">{planLabel}</div> : null}
+        </div>
+        {signedIn ? <div className="kimiSubscriptionActions"><Button type="button" variant="outline" disabled={busy} onClick={logout}>{t('logout')}</Button></div> : null}
+      </div>
+
+      {signedIn ? <p className="kimiSubscriptionHint">{t('readyHint')}</p> : ready ? <>
+        <div className="kimiSubscriptionFlow">
+          <div><h3>{t('regionTitle')}</h3><p className="kimiSubscriptionHint">{t('regionHint')}</p></div>
+          <div className="kimiSubscriptionChoices" role="radiogroup" aria-label={t('regionTitle')}>
+            <Choice name={radioName} value="mainland-cn" checked={region === 'mainland-cn'} disabled={busy} onSelect={setRegion} label={t('regionMainland')} hint={t('regionMainlandHint')} />
+            <Choice name={radioName} value="global" checked={region === 'global'} disabled={busy} onSelect={setRegion} label={t('regionGlobal')} hint={t('regionGlobalHint')} />
+          </div>
+        </div>
+        <form className="kimiSubscriptionForm" onSubmit={connect}>
+          <div><h3>{t('apiKeyTitle')}</h3><p className="kimiSubscriptionHint">{t('apiKeyHint')}</p></div>
+          <Input className="kimiSubscriptionInput" type="password" value={apiKey} aria-label={t('apiKeyTitle')} placeholder={t('apiKeyPlaceholder')} autoComplete="off" spellCheck={false} onChange={event => setApiKey(event.currentTarget.value)} />
+          {vendor.hasApiKeyMetadata ? <>
+            <div><h3>{t('zcodeHeadersTitle')}</h3><p className="kimiSubscriptionHint">{t('zcodeHeadersHint')}</p></div>
+            <Input className="kimiSubscriptionInput" value={organization} aria-label={t('organizationTitle')} placeholder={t('organizationPlaceholder')} autoComplete="off" spellCheck={false} onChange={event => setOrganization(event.currentTarget.value)} />
+            <Input className="kimiSubscriptionInput" value={project} aria-label={t('projectTitle')} placeholder={t('projectPlaceholder')} autoComplete="off" spellCheck={false} onChange={event => setProject(event.currentTarget.value)} />
+            <select className="kimiSubscriptionSelect" value={planType === undefined ? '' : String(planType)} aria-label={t('planTypeTitle')} disabled={busy} onChange={event => setPlanType(normalizePlanType(event.currentTarget.value === '' ? undefined : Number(event.currentTarget.value)))}>
+              <option value="">{t('planTypeUnset')}</option>
+              <option value="1">{t('planTypePersonal')}</option>
+              <option value="2">{t('planTypeTeam')}</option>
+            </select>
+          </> : null}
+          <div className="kimiSubscriptionActions"><Button type="submit" variant="primary" disabled={busy || apiKey.trim() === ''}>{busy ? t('saving') : t('saveApiKey')}</Button></div>
+        </form>
+      </> : null}
+      {error !== undefined ? <p className="kimiSubscriptionError" role="alert">{t(error)}</p> : null}
+    </div>
+    {signedIn ? <UsageCard call={call} t={t} planLabel={planLabel} /> : null}
+  </section>
 }
 
 function KimiSection({ rpc, t }) {
@@ -675,6 +829,8 @@ function KimiSection({ rpc, t }) {
 
 export function apply(ctx) {
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'kimi-subscription: copy')
+  ctx.effect(() => ctx.locale.register(ZCODE_VENDOR.namespace, ZCODE_VENDOR.locales), 'zcode-subscription: copy')
+  ctx.effect(() => ctx.locale.register(MINIMAX_VENDOR.namespace, MINIMAX_VENDOR.locales), 'minimax-subscription: copy')
   ctx.effect(() => {
     const tag = document.createElement('style')
     tag.dataset.plugin = 'dsh-kimi-subscription'
@@ -684,6 +840,8 @@ export function apply(ctx) {
   }, 'kimi-subscription: style')
   const connection = ctx.get('connection')
   const t = ctx.locale.bind(NS)
+  const zcodeT = ctx.locale.bind(ZCODE_VENDOR.namespace)
+  const minimaxT = ctx.locale.bind(MINIMAX_VENDOR.namespace)
   ctx.slots.inject('settings.section', () => ctx.slots.register({
     name: 'settings.section',
     id: 'kimi-subscription',
@@ -703,4 +861,44 @@ export function apply(ctx) {
       directory: ctx.modelDirectories.directoryFor(sessionId).store,
     }),
   }, KimiComposerUsage))
+  ctx.slots.inject('settings.section', () => ctx.slots.register({
+    name: 'settings.section',
+    id: 'zcode-subscription',
+    order: 17,
+    label: () => zcodeT('nav'),
+    locale: ZCODE_VENDOR.namespace,
+    inject: () => ({ rpc: connection.rpc, t: zcodeT, vendor: ZCODE_VENDOR }),
+  }, VendorSection))
+  ctx.slots.inject('conversation.input.right', () => ctx.slots.register({
+    name: 'conversation.input.right',
+    id: 'zcode-subscription-usage',
+    order: 17,
+    locale: ZCODE_VENDOR.namespace,
+    inject: sessionId => ({
+      rpc: connection.rpc,
+      t: zcodeT,
+      directory: ctx.modelDirectories.directoryFor(sessionId).store,
+      vendor: ZCODE_VENDOR,
+    }),
+  }, VendorComposerUsage))
+  ctx.slots.inject('settings.section', () => ctx.slots.register({
+    name: 'settings.section',
+    id: 'minimax-subscription',
+    order: 18,
+    label: () => minimaxT('nav'),
+    locale: MINIMAX_VENDOR.namespace,
+    inject: () => ({ rpc: connection.rpc, t: minimaxT, vendor: MINIMAX_VENDOR }),
+  }, VendorSection))
+  ctx.slots.inject('conversation.input.right', () => ctx.slots.register({
+    name: 'conversation.input.right',
+    id: 'minimax-subscription-usage',
+    order: 18,
+    locale: MINIMAX_VENDOR.namespace,
+    inject: sessionId => ({
+      rpc: connection.rpc,
+      t: minimaxT,
+      directory: ctx.modelDirectories.directoryFor(sessionId).store,
+      vendor: MINIMAX_VENDOR,
+    }),
+  }, VendorComposerUsage))
 }

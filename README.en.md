@@ -11,6 +11,8 @@
 Connect with a subscription API key or device sign-in.
 Use Kimi models, web search, and usage information inside DeepSeek Harness without a separate pay-as-you-go Open Platform key.
 
+> **Fork note:** This repository is a fork of [BaronCyrus/dsh-kimi-subscription](https://github.com/BaronCyrus/dsh-kimi-subscription) v1.8.0 under the MIT license; the upstream repository is https://github.com/BaronCyrus/dsh-kimi-subscription. This fork keeps the original Kimi subscription features and adds two API-key-only subscription vendors, ZCode (Z.AI / BigModel GLM Coding Plan) and MiniMax (M Plan, formerly Token Plan), with no OAuth or device sign-in.
+
 [![CI](https://github.com/BaronCyrus/dsh-kimi-subscription/actions/workflows/ci.yml/badge.svg)](https://github.com/BaronCyrus/dsh-kimi-subscription/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/dsh-kimi-subscription?logo=npm&label=npm)](https://www.npmjs.com/package/dsh-kimi-subscription)
 [![Total npm downloads](https://img.shields.io/npm/dt/dsh-kimi-subscription?logo=npm&label=total%20downloads)](https://www.npmjs.com/package/dsh-kimi-subscription)
@@ -32,6 +34,9 @@ Use Kimi models, web search, and usage information inside DeepSeek Harness witho
 | **Visible quota** | Shows usage, reset times, and reported booster balances in Settings, with a compact remaining-quota display beside the composer |
 | **Update checks in Settings** | Shows current and latest versions; supported npm installs can update directly, while local development installs receive separate guidance |
 | **Clear credential boundaries** | DSH Host manages credentials without returning them through browser RPC; subscription failures do not silently switch to another paid model route |
+| **ZCode subscription** | Adds a `ZCode subscription` group with GLM Coding Plan models (`glm-5.4`, `glm-5.3`, `glm-5.3-flash`, `glm-5`, `glm-4.6`); uses a subscription API key only, on the China site (bigmodel.cn) or International site (z.ai) |
+| **MiniMax subscription** | Adds a `MiniMax subscription` group with MiniMax M Plan (formerly Token Plan) models (`MiniMax-M4`, `MiniMax-M3.1-Flash`, `MiniMax-M3`); uses a subscription API key only, on the China or International site |
+| **API-key-only vendors** | ZCode and MiniMax offer no OAuth or device sign-in; each keeps its own DSH Host credential and never falls back to a pay-as-you-go key |
 
 ## Install
 
@@ -61,6 +66,16 @@ Open **Settings → Kimi subscription**. Under **Kimi Code site**, choose the si
 
 Choose a model your subscription can use from the **Kimi subscription** group, then start a conversation or coding task. A model appearing in the list does not guarantee that your account has access to it.
 
+### 4. Connect ZCode and MiniMax (optional)
+
+**ZCode.** Open **Settings → ZCode subscription**, choose the **ZCode site** — **China · bigmodel.cn** (default) or **International · z.ai** — enter your GLM Coding Plan **subscription API key**, and click **Connect**. Model requests go to `https://open.bigmodel.cn/api/coding/paas/v4` or `https://api.z.ai/api/coding/paas/v4`, and usage requests go to the selected site's `/api/monitor/usage/quota/limit`.
+
+**Usage page headers (optional).** Organization, project, and plan type are for BigModel team plans and can be read from the request headers of the `bigmodel.cn` usage page. Plan type is `1` (personal) or `2` (team). The quota request sends `bigmodel-organization`, `bigmodel-project`, and the `?type=` parameter **only when organization and project are both stored**; filling just one of the two sends none of them. When both are filled and plan type is left unset, it is queried as `2` (team).
+
+**MiniMax.** Open **Settings → MiniMax subscription**, choose the **MiniMax site** — China (default) or International — enter a MiniMax M Plan (formerly Token Plan) **subscription API key**, and click **Connect**. The China site uses `https://api.minimax.cn/anthropic` for models and `https://api.minimax.cn/backend/account/token_plan/remains_percent` for usage; the International site uses `https://api.minimax.io/anthropic` and `https://api.minimax.io/backend/account/token_plan/remains_percent`.
+
+**Select a model.** After connecting, choose `glm-5.4`, `glm-5.3`, `glm-5.3-flash`, `glm-5`, or `glm-4.6` from the **ZCode subscription** group, or `MiniMax-M4`, `MiniMax-M3.1-Flash`, or `MiniMax-M3` from the **MiniMax subscription** group. As with Kimi, a model appearing in the list does not guarantee that your account has access to it. To change sites later, disconnect and connect again.
+
 <details>
 <summary>Verify the install / pin a version / install from <code>.tgz</code></summary>
 
@@ -79,6 +94,8 @@ Details are in [Installation and compatibility](docs/guide.en.md#installation-an
 **Pick a model.** Starting with 1.6.0, you can select **Kimi K3.2 Flash** (`k3.2-flash`) under **Kimi subscription** in a new session. Kimi defaults to `high` if you leave the reasoning effort unset. See [Models and subscription access](docs/guide.en.md#models-and-subscription-access).
 
 **Check quota.** The composer can show `5h 82%　7d 64%` or `5h 99%　mo 97%`, where `mo` means monthly quota remaining. The numbers are examples. Open Settings for usage, remaining percentages, reset times, and booster information. When the monthly total and Code usage are consistent, Settings also shows how much of the monthly allowance went to Code and other Kimi services.
+
+For ZCode and MiniMax subscriptions, the matching Settings card shows plan usage and the composer shows remaining percentages when a model from that group is selected: ZCode reports 5-hour, 7-day, and monthly windows (`5h`, `7d`, `mo`) with reset times in the tooltip, while MiniMax reports 5-hour and 7-day windows (`5h`, `7d`) and has no monthly window. Both refresh every 60 seconds and can be refreshed manually in Settings.
 
 **Enable search deliberately.** Open **Settings → Kimi subscription → Web search**. The default is **Do not take over**; optionally select **Auto (route by model)** or **Always use Kimi search**. With the Codex subscription plugin installed, read [Search coexistence](docs/guide.en.md#web-search-and-codex-coexistence) first.
 
@@ -116,7 +133,7 @@ Manually restart the desktop application after installation, updates, or removal
 
 **Signed in, but one model does not work?** The catalog is not filtered by your subscription tier. Model-access rejections and invalid credentials need different checks; see [Troubleshooting](docs/guide.en.md#troubleshooting).
 
-**No quota readout?** Check that a Kimi subscription model is selected, then refresh usage in Settings. Missing usage data should not be interpreted as a zero balance.
+**No quota readout?** Check that a Kimi subscription model is selected, then refresh usage in Settings. Missing usage data should not be interpreted as a zero balance. For ZCode or MiniMax, check that the selected model belongs to `ZCode subscription` or `MiniMax subscription`.
 
 **Still seeing the old UI?** Quit the desktop application completely and open it again. A page refresh alone does not reload the Host adapter.
 
@@ -124,7 +141,7 @@ Manually restart the desktop application after installation, updates, or removal
 
 This is a community plugin, not affiliated with or endorsed by DeepSeek or Moonshot AI. The project is intended for personal interactive use; consult the [Kimi Code Community Guidelines](https://www.kimi.com/code/docs/en/kimi-code/community-guidelines.html) for subscription usage rules.
 
-Credentials stay Host-side; the browser receives only necessary status and usage information. Model requests still go to the relevant Kimi service: keeping credentials out of browser responses does not mean inference is offline. See [SECURITY.md](SECURITY.md).
+Credentials stay Host-side; the browser receives only necessary status and usage information. Model requests still go to the relevant Kimi service: keeping credentials out of browser responses does not mean inference is offline. With ZCode or MiniMax models, requests go to the Z.AI / BigModel or MiniMax service for the selected site, and usage is likewise read by the Host. See [SECURITY.md](SECURITY.md).
 
 Use [Issues](https://github.com/BaronCyrus/dsh-kimi-subscription/issues) for ordinary bugs and [private vulnerability reporting](https://github.com/BaronCyrus/dsh-kimi-subscription/security/advisories/new) for security issues. Never publish credentials or raw account responses.
 

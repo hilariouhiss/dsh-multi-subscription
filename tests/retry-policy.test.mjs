@@ -3,7 +3,7 @@ import test from 'node:test'
 
 import { apply as applyRetry } from '@deepseek-ai/dsh-llm-retry'
 
-import { apply, PROVIDER } from '../src/index.js'
+import { apply, MINIMAX_PROVIDER, PROVIDER, ZCODE_PROVIDER } from '../src/index.js'
 
 const RETRYABLE_CODES = Object.freeze([
   'EMPTY_RESPONSE', 'RATE_LIMIT', 'SERVER', 'TIMEOUT', 'TRANSPORT', 'AUTH',
@@ -13,16 +13,17 @@ const RETRYABLE_CODES = Object.freeze([
 // Do not run plugin effects: those own profile edits and account RPC handlers.
 function pluginPolicy(t) {
   t.mock.method(globalThis, 'fetch', () => assert.fail('retry tests must not use the network'))
-  let registered
+  const adapters = new Map()
   apply({
     credentials: new Proxy({}, {
       get() { assert.fail('retry policy registration must not access credentials') },
     }),
     llm: {
       registerAdapter(providers, adapter) {
-        assert.deepEqual(providers, [PROVIDER])
-        assert.equal(registered, undefined)
-        registered = adapter
+        for (const provider of providers) {
+          assert.equal(adapters.has(provider), false)
+          adapters.set(provider, adapter)
+        }
       },
     },
     settings: { register: () => ({}) },
@@ -31,8 +32,13 @@ function pluginPolicy(t) {
     effect() {},
     inject() {},
   })
-  assert.ok(registered)
-  return registered.providerRetryPolicy(PROVIDER)
+  assert.deepEqual([...adapters.keys()], [PROVIDER, ZCODE_PROVIDER, MINIMAX_PROVIDER])
+  for (const provider of adapters.keys()) {
+    const policy = adapters.get(provider).providerRetryPolicy(provider)
+    assert.equal(policy.maxRetries, 5)
+    assert.deepEqual(policy.retryableCodes, [...RETRYABLE_CODES])
+  }
+  return adapters.get(PROVIDER).providerRetryPolicy(PROVIDER)
 }
 
 // DSH 0.3 moved the Session class out of @deepseek-ai/dsh-session and

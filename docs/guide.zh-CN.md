@@ -26,6 +26,8 @@ dsh-kimi-subscription@1.8.0
 
 插件页只列出当前部署中存在的 profile；如果提示「本部署没有可管理的 profile」，说明 profile 尚未就绪，应先在桌面应用中完成初始化。分享诊断信息前请检查并隐藏个人路径和敏感配置，不要公开整份配置。
 
+本 fork 在 Kimi 订阅之外还提供 **设置 → ZCode 订阅** 与 **设置 → MiniMax 订阅** 两个仅支持订阅 API Key 的厂商，均不需要 OAuth 或设备登录。安装、重启与 profile 限制与上文相同；两者的站点、模型分组和额度说明见下文。
+
 ## 登录与凭据
 
 在 **设置 → Kimi 订阅** 中，先选服务站点，再选择 Kimi Code 订阅 API Key 或设备登录。前者应来自 Kimi Code 控制台，后者按页面提示完成官方授权。
@@ -37,6 +39,12 @@ Kimi Code 有两个站点，会员开在哪个站点就选哪个。国内站的�
 两个站点都与 `api.moonshot.ai` / `api.moonshot.cn` 的按量计费 Open Platform 不同，凭据与额度不能混用。项目不会静默读取环境中的 Open Platform 密钥作为备用。
 
 API Key 和 OAuth 凭据由 DSH Host 的凭据服务管理。OAuth 支持自动刷新，但账号撤销授权、登录失效或网络异常仍可能要求重新登录；不要把自动刷新理解为永不掉线。安全边界见 [SECURITY.md](../SECURITY.md)。
+
+**ZCode 订阅。** 在 **设置 → ZCode 订阅** 中，先选 **ZCode 站点**：**国内站 · bigmodel.cn**（默认）或 **国际站 · z.ai**，再填入 GLM Coding Plan 的**订阅 API Key**（不是按量计费的 API Key）并点击**连接**。模型 API 分别为 `https://open.bigmodel.cn/api/coding/paas/v4` 与 `https://api.z.ai/api/coding/paas/v4`，额度接口分别为 `https://open.bigmodel.cn/api/monitor/usage/quota/limit` 与 `https://api.z.ai/api/monitor/usage/quota/limit`。站点保存在凭据中，模型和额度请求都发往所选站点；要换站点，先断开再重新连接。
+
+「用量页面请求头（可选）」中的**组织**、**项目**和**套餐级别**是 BigModel 团队套餐所需的可选字段，可从 `bigmodel.cn` 用量页面的请求头中获取。套餐级别可选 `1`（个人）或 `2`（团队）。只有组织和项目同时保存时，额度请求才会发送 `bigmodel-organization`、`bigmodel-project` 请求头和 `?type=` 查询参数；只填其中一项时三者都不会发送。两者都填写且未指定套餐级别时，按 `2`（团队）查询。
+
+**MiniMax 订阅。** 在 **设置 → MiniMax 订阅** 中，先选 **MiniMax 站点**：国内站（默认）或国际站，再填入 MiniMax M Plan（原 Token Plan）的**订阅 API Key** 并点击**连接**。国内站模型 API 为 `https://api.minimax.cn/anthropic`、额度接口为 `https://api.minimax.cn/backend/account/token_plan/remains_percent`；国际站为 `https://api.minimax.io/anthropic` 与 `https://api.minimax.io/backend/account/token_plan/remains_percent`。M Plan 订阅密钥以 `Authorization: Bearer` 发送；站点同样保存在凭据中，要换站点先断开再重新连接。
 
 ## 模型与订阅权限
 
@@ -59,6 +67,10 @@ Kimi 开放平台的 [定价页](https://platform.kimi.com/docs/pricing/chat) �
 
 服务端明确返回「没有该模型访问权限」或档位限制时，插件会转换为可读的模型权限提示，避免误导为单纯密钥错误。其他 `401`、认证失败或网络错误需要单独排查；不能把所有 `401` 都解释为档位不足。
 
+**ZCode 订阅。** 模型出现在模型选择器的 `ZCode subscription` 分组。插件按 GLM Coding Plan 文档顺序补齐 `glm-5.4`、`glm-5.3`、`glm-5.3-flash`、`glm-5`、`glm-4.6`，并保留 pi-ai 目录中的其他条目；`glm-5.4` 声明支持图片输入。实现见 [zcode-subscription.js](../src/zcode-subscription.js)。
+
+**MiniMax 订阅。** 模型出现在 `MiniMax subscription` 分组。插件按 M Plan 文档顺序补齐 `MiniMax-M4`、`MiniMax-M3.1-Flash`、`MiniMax-M3`，并保留 pi-ai 目录中的其他条目；`MiniMax-M4` 与 `MiniMax-M3.1-Flash` 声明支持图片输入。实现见 [minimax-subscription.js](../src/minimax-subscription.js)。
+
 ## 额度说明
 
 设置页通过连接所在站点的 Kimi Code `/coding/v1/usages` 读取用量，展示响应中实际存在的剩余比例、已用量、重置时间和加量包信息。输入框按服务端返回结果显示 5 小时、每周和每月的剩余额度（`5h`、`7d`、`mo`），每 60 秒刷新。
@@ -66,6 +78,10 @@ Kimi 开放平台的 [定价页](https://platform.kimi.com/docs/pricing/chat) �
 同一周期同时返回计数和比例时，插件保留计数，按需补上缺失的重置时间。例如，168 小时和 7 天算同一个周期。设置页根据 `usages.limit_month_total` 和 `usages.limit_month_code` 显示 Code 和其他 Kimi 服务各自用掉的月度额度。如果缺少 Code 用量、拆分与总量矛盾或重置时间不一致，仍显示月度总量，省略拆分。
 
 `5h 82%　7d 64%` 仅是显示格式示例，不是你的余额，也不是所有账号都拥有这些窗口。没有可用读数时，到设置页刷新并查看错误；缺失数据不等于额度为零。实现见 [usage.js](../src/usage.js) 和 [client.jsx](../src/client.jsx)。
+
+**ZCode 订阅。** 设置页通过连接站点的 `/api/monitor/usage/quota/limit` 读取 GLM Coding Plan 余量，展示 5 小时、7 天和每月窗口的剩余比例、已用量与重置时间。选中 `ZCode subscription` 分组的模型时，输入框显示服务端返回的 `5h`、`7d`、`mo` 剩余百分比，悬停可看各窗口的重置时间，每 60 秒刷新。保存了组织和项目时，额度请求会带 `bigmodel-organization`、`bigmodel-project` 请求头与 `?type=` 套餐级别参数。实现见 [zcode-subscription.js](../src/zcode-subscription.js) 与 [vendor-usage.js](../src/vendor-usage.js)。
+
+**MiniMax 订阅。** 设置页通过连接站点的 `/backend/account/token_plan/remains_percent` 读取 M Plan 余量，只读取 `general` 行中的 5 小时和 7 天窗口（标记为无可用额度的窗口会省略），没有每月窗口。选中 `MiniMax subscription` 分组的模型时，输入框显示 `5h`、`7d` 剩余百分比，悬停可看重置时间，每 60 秒刷新。实现见 [minimax-subscription.js](../src/minimax-subscription.js) 与 [vendor-usage.js](../src/vendor-usage.js)。
 
 ## 网页搜索与 Codex 共存
 
@@ -98,6 +114,8 @@ DSH 同一运行环境中只有一个生效的全局搜索提供方槽位；选�
 **K2.7 Code Highspeed 报 `does not support reasoning effort`。** 这个模型不能调整思考程度，模型选择器里也没有它的「推理等级」。旧会话里给它选过推理等级的，在模型选择器里先换成别的模型，再换回 K2.7 Code Highspeed；从列表里选模型不会带上推理等级。
 
 **没有额度徽章。** 确认选择的是 `Kimi subscription` 分组，然后到设置页手动刷新用量。记录脱敏后的错误，不要提交原始账号响应。
+
+**ZCode 或 MiniMax 连接失败 / 没有余量。** 先确认站点与订阅所在站点一致，以及填写的是订阅 API Key 而不是按量计费密钥。ZCode 团队套餐需要在「用量页面请求头（可选）」中填写组织和项目（来自 `bigmodel.cn` 用量页面的请求头）；两者缺一时，额度请求不会携带组织、项目和套餐级别。MiniMax M Plan 密钥通过 `Authorization: Bearer` 发送。不要把密钥粘贴到 Issue 中。
 
 **搜索来源不符合预期。** 检查 Kimi 搜索选项、是否同时安装 Codex 插件，以及目标 profile 中本插件的标记块。不要删除整个 `cordis.patch.yml` 来恢复一个搜索设置。
 

@@ -11,6 +11,8 @@
 通过订阅 API Key 或设备登录连接 Kimi Code。
 模型选择、网页搜索和额度查询集成在 DeepSeek Harness，无需另配 Open Platform 按量计费密钥。
 
+> **Fork 说明：** 本仓库是 [BaronCyrus/dsh-kimi-subscription](https://github.com/BaronCyrus/dsh-kimi-subscription) v1.8.0 的 fork，沿用 MIT 许可，上游仓库为 https://github.com/BaronCyrus/dsh-kimi-subscription。本 fork 完整保留原有 Kimi 订阅功能，并新增 ZCode（Z.AI / BigModel GLM Coding Plan）与 MiniMax（M Plan，原 Token Plan）两个仅支持订阅 API Key 的厂商（无 OAuth、无设备登录）。
+
 [![CI](https://github.com/BaronCyrus/dsh-kimi-subscription/actions/workflows/ci.yml/badge.svg)](https://github.com/BaronCyrus/dsh-kimi-subscription/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/dsh-kimi-subscription?logo=npm&label=npm)](https://www.npmjs.com/package/dsh-kimi-subscription)
 [![npm 总下载量](https://img.shields.io/npm/dt/dsh-kimi-subscription?logo=npm&label=%E6%80%BB%E4%B8%8B%E8%BD%BD%E9%87%8F)](https://www.npmjs.com/package/dsh-kimi-subscription)
@@ -32,6 +34,9 @@
 | **额度一眼可见** | 设置页查看用量、重置时间与服务端返回的加量包余额；输入框显示紧凑余量 |
 | **设置内检查更新** | 查看当前与最新版本；支持的 npm 安装可直接更新，本地开发安装另行提示 |
 | **清晰的凭据边界** | 凭据由 DSH Host 管理，不通过浏览器 RPC 返回；订阅失败不会偷偷切换到其他付费模型路由 |
+| **ZCode 订阅** | 在 `ZCode subscription` 分组选择 GLM Coding Plan 模型（`glm-5.4`、`glm-5.3`、`glm-5.3-flash`、`glm-5`、`glm-4.6`）；仅用订阅 API Key，可选国内站 bigmodel.cn 或国际站 z.ai |
+| **MiniMax 订阅** | 在 `MiniMax subscription` 分组选择 M Plan（原 Token Plan）模型（`MiniMax-M4`、`MiniMax-M3.1-Flash`、`MiniMax-M3`）；仅用订阅 API Key，可选国内站或国际站 |
+| **仅 API Key 的新厂商** | ZCode 与 MiniMax 都不提供 OAuth 或设备登录；各自使用独立的 DSH Host 凭据，不读取按量计费密钥 |
 
 <a id="快速开始"></a>
 
@@ -63,6 +68,16 @@ dsh-kimi-subscription
 
 在模型选择器中选择 **Kimi subscription** 分组下、你的订阅有权使用的模型，即可开始对话或编程。能在列表中看到模型，不代表账号一定具备调用权限。
 
+### 4. 连接 ZCode 与 MiniMax（可选）
+
+**ZCode。** 打开 **设置 → ZCode 订阅**，先选 **ZCode 站点**：**国内站 · bigmodel.cn**（默认）或 **国际站 · z.ai**，再填入 GLM Coding Plan 的**订阅 API Key** 并点击**连接**。模型 API 分别为 `https://open.bigmodel.cn/api/coding/paas/v4` 与 `https://api.z.ai/api/coding/paas/v4`，额度请求发往所选站点的 `/api/monitor/usage/quota/limit`。
+
+**用量页面请求头（可选）。** 组织、项目和套餐级别用于 BigModel 团队套餐，可从 `bigmodel.cn` 用量页面的请求头中获取。套餐级别为 `1`（个人）或 `2`（团队）。**组织和项目同时填写后**，额度请求才会带上 `bigmodel-organization`、`bigmodel-project` 请求头和 `?type=` 参数；只填其中一项不会发送。两者都填写且未指定套餐级别时，按 `2`（团队）查询。
+
+**MiniMax。** 打开 **设置 → MiniMax 订阅**，先选 **MiniMax 站点**：国内站（默认）或国际站，再填入 MiniMax M Plan（原 Token Plan）的**订阅 API Key** 并点击**连接**。国内站模型 API 为 `https://api.minimax.cn/anthropic`、额度接口为 `https://api.minimax.cn/backend/account/token_plan/remains_percent`；国际站对应 `https://api.minimax.io/anthropic` 与 `https://api.minimax.io/backend/account/token_plan/remains_percent`。
+
+**选择模型。** 连接后，在模型选择器的 **ZCode subscription** 分组选择 `glm-5.4`、`glm-5.3`、`glm-5.3-flash`、`glm-5`、`glm-4.6`，或在 **MiniMax subscription** 分组选择 `MiniMax-M4`、`MiniMax-M3.1-Flash`、`MiniMax-M3`。与 Kimi 一样，能在列表里看到模型不代表账号一定具备调用权限。要换站点，先断开再重新连接。
+
 <details>
 <summary>检查安装 / 固定版本 / <code>.tgz</code> 安装</summary>
 
@@ -81,6 +96,8 @@ dsh-kimi-subscription
 **选模型。** 从 1.6.0 起，可新建会话，在 **Kimi subscription** 分组中选择 **Kimi K3.2 Flash**（`k3.2-flash`）。不选思考档位时，Kimi 默认使用 `high`。模型说明与常见认证问题见 [模型与订阅权限](docs/guide.zh-CN.md#模型与订阅权限)。
 
 **看额度。** 输入框可显示 `5h 82%　7d 64%` 或 `5h 99%　mo 97%`，其中 `mo` 表示月度剩余额度，数字仅为示例。设置页可查看用量、剩余比例、重置时间及加量包信息。月度数据完整且无冲突时，还会分别显示 Code 和其他 Kimi 服务的用量占比。
+
+使用 ZCode 或 MiniMax 订阅时，设置页会显示对应的订阅余量卡片；输入框旁在选中对应分组的模型时显示剩余百分比：ZCode 显示 5 小时、7 天和每月（`5h`、`7d`、`mo`），MiniMax 显示 5 小时和 7 天（`5h`、`7d`），没有每月窗口。两者的重置时间都在悬停提示中，每 60 秒刷新，设置页可手动刷新。
 
 **用搜索。** 打开 **设置 → Kimi 订阅 → 网页搜索**。默认「不接管」原有搜索；需要时再启用「按模型自动路由」或「始终使用 Kimi 搜索」。同时安装 Codex 订阅插件时，先看 [搜索共存说明](docs/guide.zh-CN.md#网页搜索与-codex-共存)。
 
@@ -118,7 +135,7 @@ dsh-kimi-subscription
 
 **登录正常，但某个模型不可用？** 模型目录不按订阅档位过滤。明确的模型权限拒绝与失效凭据应分开排查，详见 [故障排查](docs/guide.zh-CN.md#故障排查)。
 
-**额度没有显示？** 先确认选择的是 Kimi 订阅模型，再到设置页刷新余量；没有返回可用数据时，不应把缺失显示理解为额度为零。
+**额度没有显示？** 先确认选择的是 Kimi 订阅模型，再到设置页刷新余量；没有返回可用数据时，不应把缺失显示理解为额度为零。使用 ZCode 或 MiniMax 时，确认选中的是对应分组（`ZCode subscription` / `MiniMax subscription`）的模型。
 
 **更新后还是旧界面？** 完全退出并重新打开桌面应用。仅刷新前端不会重载 Host 适配器。
 
@@ -126,7 +143,7 @@ dsh-kimi-subscription
 
 本项目是社区插件，与 DeepSeek、Moonshot AI 无隶属或背书关系。项目面向本人交互式使用；订阅适用范围请参阅 [Kimi Code Community Guidelines](https://www.kimi.com/code/docs/en/kimi-code/community-guidelines.html)。
 
-凭据保存在 Host 侧，浏览器仅接收必要的状态与用量信息。模型请求会发送到相应的 Kimi 服务，不应将「凭据不返回浏览器」理解为离线推理。更多说明见 [SECURITY.md](SECURITY.md)。
+凭据保存在 Host 侧，浏览器仅接收必要的状态与用量信息。模型请求会发送到相应的 Kimi 服务，不应将「凭据不返回浏览器」理解为离线推理。使用 ZCode 或 MiniMax 模型时，请求分别发往所选站点的 Z.AI / BigModel 或 MiniMax 服务，额度请求同样由 Host 发起。更多说明见 [SECURITY.md](SECURITY.md)。
 
 普通问题请提交 [Issue](https://github.com/BaronCyrus/dsh-kimi-subscription/issues)；安全问题请通过 [私密漏洞报告](https://github.com/BaronCyrus/dsh-kimi-subscription/security/advisories/new) 提交，不要公开凭据或原始账号响应。
 
