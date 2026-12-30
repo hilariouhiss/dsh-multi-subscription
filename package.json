@@ -5,7 +5,7 @@
   "description": "Use Kimi Code, ZCode, and MiniMax subscriptions in DeepSeek Harness through dedicated subscription model routes",
   "type": "module",
   "main": "./lib/index.js",
-  "icon": "./icon-subscription.webp",
+  "icon": "./icon.svg",
   "exports": {
     ".": "./lib/index.js",
     "./client": "./lib/client.js",
@@ -14,7 +14,7 @@
     "./locale/*.json": "./locale/*.json"
   },
   "files": [
-    "icon-subscription.webp",
+    "icon.svg",
     "lib/*.js",
     "locale/*.json",
     "cordis.patch.yml",

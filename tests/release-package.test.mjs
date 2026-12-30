@@ -8,7 +8,7 @@ const read = (path, encoding = 'utf8') => readFile(new URL(`../${path}`, import.
 
 test('plugin card icon is declared, packaged, and within the host byte limit', async () => {
   const manifest = JSON.parse(await read('package.json'))
-  assert.equal(manifest.icon, './icon-subscription.webp', 'DSH reads the top-level icon field')
+  assert.equal(manifest.icon, './icon.svg', 'DSH reads the top-level icon field')
   assert.equal(manifest.exports['./package.json'], './package.json', 'DSH must resolve the exported manifest')
 
   const root = await realpath(fileURLToPath(new URL('../', import.meta.url)))
@@ -20,9 +20,9 @@ test('plugin card icon is declared, packaged, and within the host byte limit', a
 
   const bytes = await readFile(iconPath)
   assert.ok(bytes.length > 0 && bytes.length <= 256 * 1024, 'DSH admits icon files of at most 256 KiB')
-  assert.equal(bytes.toString('ascii', 0, 4), 'RIFF')
-  assert.equal(bytes.toString('ascii', 8, 12), 'WEBP')
-  assert.equal(bytes.readUInt32LE(4) + 8, bytes.length, 'WebP container must be complete')
+  const svg = bytes.toString('utf8')
+  assert.match(svg, /^<svg[^>]*viewBox="0 0 36 36"/u, 'icon is a 36-unit SVG drawn without a tile')
+  assert.doesNotMatch(svg, /<style|<script|<text|<image|<foreignObject/u, 'icon stays self-contained geometry')
 })
 
 test('plugin card title and description are localized through exported locale files', async () => {

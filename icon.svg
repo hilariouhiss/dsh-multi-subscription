@@ -1,0 +1,26 @@
+<svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="multi-subscription-hub" x1="18" y1="13" x2="18" y2="23" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7AC2FF" />
+      <stop offset="1" stop-color="#4A65E8" />
+    </linearGradient>
+    <linearGradient id="multi-subscription-link" x1="18" y1="7" x2="18" y2="28" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7AC2FF" />
+      <stop offset="1" stop-color="#4A65E8" />
+    </linearGradient>
+    <linearGradient id="multi-subscription-violet" x1="8" y1="21" x2="12" y2="28" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#AA9AE6" />
+      <stop offset="1" stop-color="#7A71CC" />
+    </linearGradient>
+  </defs>
+  <g stroke="url(#multi-subscription-link)" stroke-width="2.2" stroke-linecap="round">
+    <path d="M18 13.3V10.6" />
+    <path d="M14.5 20.3L10.8 22.8" />
+    <path d="M21.5 20.3L25.2 22.8" />
+  </g>
+  <circle cx="18" cy="18" r="4.6" fill="url(#multi-subscription-hub)" fill-opacity="0.9" />
+  <circle cx="18" cy="18" r="1.7" fill="#FFFFFF" />
+  <circle cx="18" cy="7.6" r="3" fill="url(#multi-subscription-link)" />
+  <circle cx="8.2" cy="24.6" r="3" fill="url(#multi-subscription-violet)" />
+  <circle cx="27.8" cy="24.6" r="3" fill="url(#multi-subscription-link)" />
+</svg>

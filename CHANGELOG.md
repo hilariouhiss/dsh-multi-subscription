@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Replace the plugin icon with a DSH-style SVG: three subscription routes (Kimi, ZCode, MiniMax) converging on one hub, drawn in the palette and 36-unit geometry of the built-in plugin icons. The upstream Kimi mascot WebP is no longer shipped.
+
 ## [0.1.0] - 2026-12-30
 
 ### Added
