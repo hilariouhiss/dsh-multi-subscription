@@ -1,6 +1,6 @@
 {
   "name": "dsh-multi-subscription",
-  "version": "1.8.0",
+  "version": "0.1.0",
   "packageManager": "pnpm@10.32.1",
   "description": "Use Kimi Code, ZCode, and MiniMax subscriptions in DeepSeek Harness through dedicated subscription model routes",
   "type": "module",

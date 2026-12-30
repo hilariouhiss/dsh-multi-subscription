@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-30
+
 ### Added
 
 - Add a `deepseek-api-balance` composer entry (order 19) for DeepSeek API models on the `deepseek-official` route. The Host resolves
