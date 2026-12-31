@@ -43,7 +43,7 @@
 
 先准备好 **DeepSeek Harness** 和至少一种可用订阅：**Kimi Code**、**ZCode**（GLM Coding Plan）或 **MiniMax**（M Plan）。尚未安装 DSH，可查看 [DSH 官方说明](https://github.com/deepseek-ai/deepseek-harness#run)。兼容范围与验证记录见 [使用指南](docs/guide.zh-CN.md#安装与兼容性)。
 
-**已升级到 DSH 0.4.0-rc.1 的用户**请安装插件 v0.1.0 或更高版本。DSH 会在启动时跳过旧版插件。
+**已升级到 DSH 0.4.0-rc.1 的用户**请安装插件 v0.1.1 或更高版本。DSH 会在启动时跳过旧版插件。
 
 ### 1. 安装插件
 
@@ -53,7 +53,7 @@
 dsh-multi-subscription
 ```
 
-在**安装源**中选择**官方源**，然后点击**安装**。同一个输入框也接受 GitHub 仓库地址和本机插件目录的绝对路径；需要固定版本时填入 `dsh-multi-subscription@0.1.0`。
+在**安装源**中选择**官方源**，然后点击**安装**。同一个输入框也接受 GitHub 仓库地址和本机插件目录的绝对路径；需要固定版本时填入 `dsh-multi-subscription@0.1.1`。
 
 完成后**手动重启桌面应用** —— 应用自身会提示「更改将在下次启动生效」，仅刷新页面不会重新加载 Host 中的插件。
 
@@ -84,7 +84,7 @@ MiniMax API Key 的模型与额度请求仍发往所选站点的固定地址；�
 
 在桌面应用的**插件**页可以看到已安装状态与版本，也可以在那里启用、停用或卸载。
 
-安装完成后在**安装源**旁可以切换镜像源；需要固定版本时把 `dsh-multi-subscription@<version>` 直接填进**包名或地址**。离线或需要审计时，从 [GitHub Releases](https://github.com/hilariouhiss/dsh-multi-subscription/releases/latest) 下载 `dsh-multi-subscription-0.1.0.tgz`，改用该文件的绝对路径安装。
+安装完成后在**安装源**旁可以切换镜像源；需要固定版本时把 `dsh-multi-subscription@<version>` 直接填进**包名或地址**。离线或需要审计时，从 [GitHub Releases](https://github.com/hilariouhiss/dsh-multi-subscription/releases/latest) 下载 `dsh-multi-subscription-0.1.1.tgz`，改用该文件的绝对路径安装。
 
 **仅用于其它 profile：** `dsh plugin --profile <name> add dsh-multi-subscription@latest` 可用于自建 profile。不要对 `desktop` 使用它 —— CLI 会直接拒绝（`profile "desktop" is managed exclusively by the Electron application`），桌面版请走插件页。
 

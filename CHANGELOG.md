@@ -2,17 +2,6 @@
 
 ## [Unreleased]
 
-### Removed
-
-- Drop the in-plugin update feature (version card, `plugin/version` and `plugin/update` loopback endpoints, npm registry lookup, and the pnpm install path). Updates now go through DSH's own plugin update mechanism on the Plugins page. `findOwningProfile` keeps locating the owning profile for the search-provider patch block.
-
-### Changed
-
-- Remove the sponsor section and tip-code images from the READMEs.
-- Rewrite the READMEs and guides for the multi-vendor fork: new tagline and icon hero instead of the upstream Kimi mascot, multi-vendor prerequisites, corrected clone directory, Z.AI/MiniMax in the disclaimer and references, and the tip codes attributed to the upstream author.
-- Move the repository to `hilariouhiss/dsh-multi-subscription`; README, guide, security, and package metadata links now point there. Upstream `BaronCyrus/dsh-kimi-subscription` remains credited as the fork source.
-- Replace the plugin icon with a DSH-style SVG: three subscription routes (Kimi, ZCode, MiniMax) converging on one hub, drawn in the palette and 36-unit geometry of the built-in plugin icons. The upstream Kimi mascot WebP is no longer shipped.
-
 ## [0.1.0] - 2026-12-30
 
 ### Added
@@ -27,6 +16,19 @@
 - **MiniMax** (`minimax-subscription`): settings section `MiniMax subscription`, composer entry `minimax-subscription-usage`, channel `/minimax-subscription`, credential `MINIMAX_SUBSCRIPTION_CREDENTIAL`. Regions are `mainland-cn` (default; model API `https://api.minimax.cn/anthropic`, quota `https://api.minimax.cn/backend/account/token_plan/remains_percent`) and `global` (`https://api.minimax.io/anthropic`, `https://api.minimax.io/backend/account/token_plan/remains_percent`). Offers `MiniMax-M4`, `MiniMax-M3.1-Flash`, and `MiniMax-M3`; M Plan keys authenticate with `Authorization: Bearer`. Settings and the composer show 5-hour and 7-day remaining percentages; there is no monthly window.
 - New source files `src/vendor-credential.js` and `src/vendor-usage.js` shared by the new vendors, `src/zcode-subscription.js`, `src/minimax-subscription.js`, and `src/client-vendors.js`, plus tests `tests/zcode-subscription.test.mjs`, `tests/minimax-subscription.test.mjs`, and `tests/client-vendors.test.mjs`. Kimi Code sign-in, models, search, quota, and credential behavior are unchanged.
 - Add a fourth composer entry, `deepseek-account-balance` (order 19), showing the signed-in DeepSeek account's wallet balance beside the model selector while the session's model routes through `deepseek-account`. It reads the balance through the host's `remote.account.getBalance` Remote using `accountUi.clientMetadata`, adds no host route or network host, formats CNY/USD recharge and bonus wallets in the new pure module `src/client-wallet.js`, refreshes every 60 seconds, and stays hidden when signed out, refused, non-ready, unreadable, or when the optional `remote:account` or `accountUi` service is missing. Locale namespace `settings.deepseekWallet` and tests `tests/client-wallet.test.mjs` are added; Kimi, ZCode, and MiniMax entries are unchanged.
+
+## [0.1.1] - 2026-12-31
+
+### Removed
+
+- Drop the in-plugin update feature (version card, `plugin/version` and `plugin/update` loopback endpoints, npm registry lookup, and the pnpm install path). Updates now go through DSH's own plugin update mechanism on the Plugins page. `findOwningProfile` keeps locating the owning profile for the search-provider patch block.
+
+### Changed
+
+- Remove the sponsor section and tip-code images from the READMEs.
+- Rewrite the READMEs and guides for the multi-vendor fork: new tagline and icon hero instead of the upstream Kimi mascot, multi-vendor prerequisites, corrected clone directory, Z.AI/MiniMax in the disclaimer and references, and the tip codes attributed to the upstream author.
+- Move the repository to `hilariouhiss/dsh-multi-subscription`; README, guide, security, and package metadata links now point there. Upstream `BaronCyrus/dsh-kimi-subscription` remains credited as the fork source.
+- Replace the plugin icon with a DSH-style SVG: three subscription routes (Kimi, ZCode, MiniMax) converging on one hub, drawn in the palette and 36-unit geometry of the built-in plugin icons. The upstream Kimi mascot WebP is no longer shipped.
 
 ## 1.8.0 — 2026-12-27
 

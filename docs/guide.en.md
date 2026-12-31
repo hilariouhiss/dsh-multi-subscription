@@ -8,7 +8,7 @@ This guide expands installation, access, search, and troubleshooting details. St
 
 The repository declares a DSH peer range of `>=0.1.1-rc.2 <0.5.0-0`. Recorded versions, dependencies, and validation scope are in [compatibility.json](../compatibility.json) and [package.json](../package.json). A declared range does not mean every version has passed complete GUI, sign-in, and live-model checks.
 
-**Missing Kimi subscription after upgrading DSH?** DSH 0.4.0-rc.1 requires plugin v0.1.0 or later. DSH 0.3 requires v1.7.0 or later. DSH skips older plugins at startup. Install `dsh-multi-subscription@0.1.0` on the desktop app’s **Plugins** page, fully quit and restart DSH, then open **Settings → Kimi subscription**.
+**Missing Kimi subscription after upgrading DSH?** DSH 0.4.0-rc.1 requires plugin v0.1.1 or later. DSH 0.3 requires v1.7.0 or later. DSH skips older plugins at startup. Install `dsh-multi-subscription@0.1.1` on the desktop app’s **Plugins** page, fully quit and restart DSH, then open **Settings → Kimi subscription**.
 
 **Desktop application (the only supported way):** open the app's **Plugins** page, click **Add plugin**, enter `dsh-multi-subscription` as the **package name or address**, choose the **official** install source, then click **Install**. The same field also accepts a GitHub repository address or an absolute path to a local plugin directory.
 
@@ -17,10 +17,10 @@ The repository declares a DSH peer range of `>=0.1.1-rc.2 <0.5.0-0`. Recorded ve
 For a reproducible install, add the version in that same field (substitute the version you want):
 
 ```text
-dsh-multi-subscription@0.1.0
+dsh-multi-subscription@0.1.1
 ```
 
-A `dsh-multi-subscription-0.1.0.tgz` downloaded from [GitHub Releases](https://github.com/hilariouhiss/dsh-multi-subscription/releases/latest) can be installed from its absolute path instead, which suits offline or audited setups.
+A `dsh-multi-subscription-0.1.1.tgz` downloaded from [GitHub Releases](https://github.com/hilariouhiss/dsh-multi-subscription/releases/latest) can be installed from its absolute path instead, which suits offline or audited setups.
 
 **Other profiles (for example a scratch profile):** `dsh plugin --profile <name> add dsh-multi-subscription@latest` still works for non-desktop profiles. Do **not** use it for `desktop`: the CLI refuses it outright (`profile "desktop" is managed exclusively by the Electron application`). Use the Plugins page above instead.
 
@@ -135,7 +135,7 @@ The desktop app owns its `desktop` profile exclusively, and `dsh plugin --profil
 
 ```sh
 cd "$HOME/.dsh/profiles/desktop"    # Windows: cd "$env:USERPROFILE\.dsh\profiles\desktop"
-pnpm add --save-exact dsh-multi-subscription@0.1.0
+pnpm add --save-exact dsh-multi-subscription@0.1.1
 ```
 
 Do not add `--config.minimumReleaseAge=0`. With an exact version pnpm records the exception itself; the override leaves a lockfile entry that makes every later plugin install in the profile fail until the version is 24 hours old.

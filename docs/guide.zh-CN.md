@@ -8,7 +8,7 @@
 
 本仓库的 DSH peer 声明为 `>=0.1.1-rc.2 <0.5.0-0`；已记录的验证版本、依赖版本与验证范围见 [compatibility.json](../compatibility.json) 和 [package.json](../package.json)。兼容范围不代表其中每个版本都经过完整 GUI、登录和真实模型调用验证。
 
-**升级 DSH 后找不到 Kimi 订阅？** DSH 0.4.0-rc.1 需要插件 v0.1.0 或更高版本，DSH 0.3 需要 v1.7.0 或更高版本。版本过低时，DSH 会在启动时跳过插件。请在桌面应用的**插件**页安装 `dsh-multi-subscription@0.1.0`，完整退出并重启 DSH，再打开**设置 → Kimi 订阅**。
+**升级 DSH 后找不到 Kimi 订阅？** DSH 0.4.0-rc.1 需要插件 v0.1.1 或更高版本，DSH 0.3 需要 v1.7.0 或更高版本。版本过低时，DSH 会在启动时跳过插件。请在桌面应用的**插件**页安装 `dsh-multi-subscription@0.1.1`，完整退出并重启 DSH，再打开**设置 → Kimi 订阅**。
 
 **桌面应用（唯一支持的方式）：** 打开桌面应用的**插件**页，点击**添加插件**，在**包名或地址**中填入 `dsh-multi-subscription`，在**安装源**中选择**官方源**，然后点击**安装**。同一个输入框也接受 GitHub 仓库地址和本机插件目录的绝对路径。
 
@@ -17,10 +17,10 @@
 需要可重复安装时，在同一个输入框中把版本一起写上（版本号换成你要的）：
 
 ```text
-dsh-multi-subscription@0.1.0
+dsh-multi-subscription@0.1.1
 ```
 
-从 [GitHub Releases](https://github.com/hilariouhiss/dsh-multi-subscription/releases/latest) 下载 `dsh-multi-subscription-0.1.0.tgz` 后，也可以改用该文件的绝对路径安装，适合离线或审计场景。
+从 [GitHub Releases](https://github.com/hilariouhiss/dsh-multi-subscription/releases/latest) 下载 `dsh-multi-subscription-0.1.1.tgz` 后，也可以改用该文件的绝对路径安装，适合离线或审计场景。
 
 **其它 profile（例如自建 profile）：** `dsh plugin --profile <name> add dsh-multi-subscription@latest` 仍可用于非桌面 profile。**不要**对 `desktop` 使用它：CLI 会直接拒绝（`profile "desktop" is managed exclusively by the Electron application`），请改用上面的插件页。
 
@@ -133,7 +133,7 @@ DSH 同一运行环境中只有一个生效的全局搜索提供方槽位；选�
 
 ```sh
 cd "$HOME/.dsh/profiles/desktop"    # Windows: cd "$env:USERPROFILE\.dsh\profiles\desktop"
-pnpm add --save-exact dsh-multi-subscription@0.1.0
+pnpm add --save-exact dsh-multi-subscription@0.1.1
 ```
 
 不要加 `--config.minimumReleaseAge=0`。安装精确版本时 pnpm 会自己记下例外；加了这个参数，lockfile 里会留下一条 pnpm 之后不认的记录，在该版本发布满 24 小时之前，这个 profile 里再装任何插件都会失败。

@@ -41,7 +41,7 @@ Model selection, web search, and usage information live inside DeepSeek Harness,
 
 You need **DeepSeek Harness** and at least one active subscription: **Kimi Code**, **ZCode** (GLM Coding Plan), or **MiniMax** (M Plan). For DSH setup, see the [official instructions](https://github.com/deepseek-ai/deepseek-harness#run). See the guide for [compatibility declarations and validation records](docs/guide.en.md#installation-and-compatibility).
 
-**Using DSH 0.4.0-rc.1?** Install plugin v0.1.0 or later. DSH skips older releases at startup.
+**Using DSH 0.4.0-rc.1?** Install plugin v0.1.1 or later. DSH skips older releases at startup.
 
 ### 1. Install the plugin
 
@@ -51,7 +51,7 @@ Open the desktop application's **Plugins** page, click **Add plugin**, and enter
 dsh-multi-subscription
 ```
 
-Choose the **official** install source, then click **Install**. The same field also accepts a GitHub repository address or an absolute path to a local plugin directory; to pin a version, enter `dsh-multi-subscription@0.1.0`.
+Choose the **official** install source, then click **Install**. The same field also accepts a GitHub repository address or an absolute path to a local plugin directory; to pin a version, enter `dsh-multi-subscription@0.1.1`.
 
 Then **manually restart the desktop application** — it reports that changes take effect on the next launch, and refreshing the page alone does not reload the plugin inside the Host process.
 
@@ -82,7 +82,7 @@ API-key model and usage requests keep using the selected site's fixed hosts. Acc
 
 The **Plugins** page shows the installed state and version, and is also where you enable, disable, or uninstall.
 
-The install source can be switched next to it; to pin a version, put `dsh-multi-subscription@<version>` straight into **package name or address**. For offline or audited setups, download `dsh-multi-subscription-0.1.0.tgz` from [GitHub Releases](https://github.com/hilariouhiss/dsh-multi-subscription/releases/latest) and install from that file's absolute path instead.
+The install source can be switched next to it; to pin a version, put `dsh-multi-subscription@<version>` straight into **package name or address**. For offline or audited setups, download `dsh-multi-subscription-0.1.1.tgz` from [GitHub Releases](https://github.com/hilariouhiss/dsh-multi-subscription/releases/latest) and install from that file's absolute path instead.
 
 **For non-desktop profiles only:** `dsh plugin --profile <name> add dsh-multi-subscription@latest` works for a scratch profile. Do not use it for `desktop` — the CLI refuses it outright (`profile "desktop" is managed exclusively by the Electron application`). Use the Plugins page for the desktop app.
 

@@ -160,7 +160,11 @@ test('missing credentials and failed reads stay hidden without upstream text', a
       init.signal.addEventListener('abort', () => reject(init.signal.reason), { once: true })
     }),
   })
+  // AbortSignal.timeout is unref'd: without a live handle the event loop can
+  // drain before the abort fires (Linux CI), so keep the process awake.
+  const keepAlive = setTimeout(() => {}, 60_000)
   assert.equal(await timed.read(), null)
+  clearTimeout(keepAlive)
 })
 
 test('caller cancellation retains its abort identity', async () => {
