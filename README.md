@@ -173,14 +173,3 @@ pnpm run check
 ## License
 
 [MIT](LICENSE)
-
-## 支持上游作者
-
-下方赞赏码属于上游作者 BaronCyrus，本 fork 不接收赞赏。如果原版插件让你在 DSH 里用订阅省了不少折腾，欢迎扫码支持上游，让插件持续跟上新模型和新版 DSH。
-
-<table align="center">
-  <tr>
-    <td align="center"><img src="docs/assets/sponsor-wechat.png" width="200" alt="微信赞赏码"><br><b>微信赞赏</b></td>
-    <td align="center"><img src="docs/assets/sponsor-alipay.png" width="200" alt="支付宝收款码"><br><b>支付宝</b></td>
-  </tr>
-</table>
