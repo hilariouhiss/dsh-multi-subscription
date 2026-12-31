@@ -30,7 +30,7 @@ Installing any DSH plugin grants its Host code access to the services named in i
 
 ## Out of scope
 
-- Kimi Code, Moonshot AI, or DeepSeek Harness availability and policy changes
+- Kimi Code, Z.AI (BigModel), MiniMax, Moonshot AI, or DeepSeek Harness availability and policy changes
 - compromised Host machines or DSH installations
 - credentials deliberately pasted into prompts, logs, issues, or screenshots
 - provider membership, billing, or quota disputes

@@ -1,4 +1,4 @@
-# Kimi subscription user guide
+# Multi-subscription user guide
 
 [Project home](../README.en.md) · [简体中文](guide.zh-CN.md) · **English**
 
@@ -159,7 +159,7 @@ The default path is `~/.dsh/profiles/<profile>/cordis.patch.yml`; honor `DSH_HOM
 
 ```sh
 git clone https://github.com/hilariouhiss/dsh-multi-subscription.git
-cd dsh-kimi-subscription
+cd dsh-multi-subscription
 pnpm install --frozen-lockfile
 pnpm run check
 ```

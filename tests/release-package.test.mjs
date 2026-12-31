@@ -46,15 +46,15 @@ test('plugin card title and description are localized through exported locale fi
   }
 })
 
-test('release package includes bilingual documentation and the README mascot', async () => {
+test('release package includes bilingual documentation and the icon-based READMEs', async () => {
   const manifest = JSON.parse(await read('package.json'))
-  const required = ['README.md', 'README.en.md', 'docs/guide.zh-CN.md', 'docs/guide.en.md', 'docs/assets/dsh-kimi-mascot.png']
+  const required = ['README.md', 'README.en.md', 'docs/guide.zh-CN.md', 'docs/guide.en.md', 'icon.svg']
   for (const path of required) {
     assert.ok(manifest.files.includes(path), `publish files must include ${path}`)
     assert.ok((await read(path, null)).length > 0, `${path} must exist and be nonempty`)
   }
   for (const path of ['README.md', 'README.en.md']) {
-    assert.ok((await read(path)).includes('docs/assets/dsh-kimi-mascot.png'))
+    assert.ok((await read(path)).includes('src="icon.svg"'))
   }
   for (const path of ['docs/guide.zh-CN.md', 'docs/guide.en.md']) {
     const guide = await read(path)

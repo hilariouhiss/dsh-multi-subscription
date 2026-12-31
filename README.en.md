@@ -1,15 +1,15 @@
 <div align="center">
 
-<img src="docs/assets/dsh-kimi-mascot.png" width="220" height="220" alt="DSH Kimi Subscription mascot: Moonlight Coder">
+<img src="icon.svg" width="160" height="160" alt="DSH Multi Subscription icon: three subscription routes converging on one hub">
 
 # DSH Multi Subscription
 
 [简体中文](README.md) · **English**
 
-**Code, search, and check your quota in DSH with a Kimi Code subscription.**
+**Code, search, and check your quota in DSH with Kimi Code, ZCode, and MiniMax subscriptions.**
 
-Connect with a subscription API key or device sign-in.
-Use Kimi models, web search, and usage information inside DeepSeek Harness without a separate pay-as-you-go Open Platform key.
+Each vendor has its own model group, settings page, and credential: Kimi Code takes a subscription API key or device sign-in, ZCode takes a GLM Coding Plan API key, and MiniMax takes an M Plan API key or account device sign-in.
+Model selection, web search, and usage information live inside DeepSeek Harness, with the DeepSeek account or API balance shown beside the composer and no separate pay-as-you-go key.
 
 > **Fork note:** This repository, `dsh-multi-subscription`, is a fork of [BaronCyrus/dsh-kimi-subscription](https://github.com/BaronCyrus/dsh-kimi-subscription) v1.8.0 under the MIT license; the upstream repository is https://github.com/BaronCyrus/dsh-kimi-subscription. This fork keeps the original Kimi subscription features and adds ZCode (Z.AI / BigModel GLM Coding Plan) and MiniMax (M Plan, formerly Token Plan). ZCode uses a subscription API key only; MiniMax also supports account device sign-in.
 
@@ -40,7 +40,7 @@ Use Kimi models, web search, and usage information inside DeepSeek Harness witho
 
 ## Install
 
-You need **DeepSeek Harness** and an active **Kimi Code subscription**. For DSH setup, see the [official instructions](https://github.com/deepseek-ai/deepseek-harness#run). See the guide for [compatibility declarations and validation records](docs/guide.en.md#installation-and-compatibility).
+You need **DeepSeek Harness** and at least one active subscription: **Kimi Code**, **ZCode** (GLM Coding Plan), or **MiniMax** (M Plan). For DSH setup, see the [official instructions](https://github.com/deepseek-ai/deepseek-harness#run). See the guide for [compatibility declarations and validation records](docs/guide.en.md#installation-and-compatibility).
 
 **Using DSH 0.4.0-rc.1?** Install plugin v0.1.0 or later. DSH skips older releases at startup.
 
@@ -145,7 +145,7 @@ Manually restart the desktop application after installation, updates, or removal
 
 ## Security and scope
 
-This is a community plugin, not affiliated with or endorsed by DeepSeek or Moonshot AI. The project is intended for personal interactive use; consult the [Kimi Code Community Guidelines](https://www.kimi.com/code/docs/en/kimi-code/community-guidelines.html) for subscription usage rules.
+This is a community plugin, not affiliated with or endorsed by DeepSeek, Moonshot AI, Z.AI (BigModel), or MiniMax. The project is intended for personal interactive use; consult the [Kimi Code Community Guidelines](https://www.kimi.com/code/docs/en/kimi-code/community-guidelines.html) for subscription usage rules.
 
 Credentials stay Host-side; the browser receives only necessary status and usage information. Model requests still go to the relevant Kimi service: keeping credentials out of browser responses does not mean inference is offline. With ZCode or MiniMax models, requests go to the Z.AI / BigModel or MiniMax service for the selected site, and usage is likewise read by the Host. See [SECURITY.md](SECURITY.md).
 
@@ -155,7 +155,7 @@ Use [Issues](https://github.com/hilariouhiss/dsh-multi-subscription/issues) for 
 
 ```sh
 git clone https://github.com/hilariouhiss/dsh-multi-subscription.git
-cd dsh-kimi-subscription
+cd dsh-multi-subscription
 pnpm install --frozen-lockfile
 pnpm run check
 ```
@@ -164,7 +164,7 @@ See [Local development](docs/guide.en.md#local-development) for linking and rebu
 
 ## References and acknowledgements
 
-[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) · [Kimi Code](https://github.com/MoonshotAI/kimi-code) · [Model documentation](https://www.kimi.com/code/docs/en/kimi-code/models.html) · [Membership](https://www.kimi.com/code/docs/en/kimi-code/membership.html) · [Third-party tools](https://www.kimi.com/code/docs/en/third-party-tools/claude-code.html) · [DSH Codex Subscription](https://github.com/WSL043/dsh-codex-subscription)
+[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) · [Kimi Code](https://github.com/MoonshotAI/kimi-code) · [Model documentation](https://www.kimi.com/code/docs/en/kimi-code/models.html) · [Membership](https://www.kimi.com/code/docs/en/kimi-code/membership.html) · [Third-party tools](https://www.kimi.com/code/docs/en/third-party-tools/claude-code.html) · [Z.AI / BigModel GLM Coding Plan](https://docs.z.ai/) · [MiniMax M Plan](https://platform.minimaxi.com/) · [DSH Codex Subscription](https://github.com/WSL043/dsh-codex-subscription)
 
 See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for implementation references and third-party licenses.
 
@@ -172,9 +172,9 @@ See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for implementation referenc
 
 [MIT](LICENSE)
 
-## Support the author
+## Support the upstream author
 
-This plugin is free and open source, and tips are entirely optional. If it saved you some hassle using your Kimi Code subscription in DSH, a tip helps keep it current with new models and new DSH releases.
+The tip codes below belong to the upstream author BaronCyrus; this fork accepts no tips. If the original plugin saved you some hassle using subscriptions in DSH, a tip helps keep it current with new models and new DSH releases.
 
 <table align="center">
   <tr>

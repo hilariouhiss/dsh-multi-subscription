@@ -1,15 +1,15 @@
 <div align="center">
 
-<img src="docs/assets/dsh-kimi-mascot.png" width="220" height="220" alt="DSH Kimi Subscription 吉祥物：月牙工程师">
+<img src="icon.svg" width="160" height="160" alt="DSH Multi Subscription 图标：三条订阅路由汇入一个中心">
 
 # DSH Multi Subscription
 
 **简体中文** · [English](README.en.md)
 
-**用 Kimi Code 订阅，在 DSH 里写代码、查资料、看额度。**
+**用 Kimi Code、ZCode、MiniMax 订阅，在 DSH 里写代码、查资料、看额度。**
 
-通过订阅 API Key 或设备登录连接 Kimi Code。
-模型选择、网页搜索和额度查询集成在 DeepSeek Harness，无需另配 Open Platform 按量计费密钥。
+每个厂商各有独立的订阅模型分组、设置页与凭据：Kimi Code 可用订阅 API Key 或设备登录，ZCode 使用 GLM Coding Plan API Key，MiniMax 可用 M Plan API Key 或账号设备登录。
+模型选择、网页搜索和额度查询集成在 DeepSeek Harness，并在输入框旁显示 DeepSeek 账户或 API 余额，无需另配按量计费密钥。
 
 > **Fork 说明：** 本仓库 `dsh-multi-subscription` 是 [BaronCyrus/dsh-kimi-subscription](https://github.com/BaronCyrus/dsh-kimi-subscription) v1.8.0 的 fork，沿用 MIT 许可，上游仓库为 https://github.com/BaronCyrus/dsh-kimi-subscription。本 fork 完整保留原有 Kimi 订阅功能，并新增 ZCode（Z.AI / BigModel GLM Coding Plan）与 MiniMax（M Plan，原 Token Plan）；ZCode 仅支持订阅 API Key，MiniMax 还支持账号设备登录。
 
@@ -42,7 +42,7 @@
 
 ## 安装
 
-先准备好 **DeepSeek Harness** 和可用的 **Kimi Code 订阅**。尚未安装 DSH，可查看 [DSH 官方说明](https://github.com/deepseek-ai/deepseek-harness#run)。兼容范围与验证记录见 [使用指南](docs/guide.zh-CN.md#安装与兼容性)。
+先准备好 **DeepSeek Harness** 和至少一种可用订阅：**Kimi Code**、**ZCode**（GLM Coding Plan）或 **MiniMax**（M Plan）。尚未安装 DSH，可查看 [DSH 官方说明](https://github.com/deepseek-ai/deepseek-harness#run)。兼容范围与验证记录见 [使用指南](docs/guide.zh-CN.md#安装与兼容性)。
 
 **已升级到 DSH 0.4.0-rc.1 的用户**请安装插件 v0.1.0 或更高版本。DSH 会在启动时跳过旧版插件。
 
@@ -147,7 +147,7 @@ MiniMax API Key 的模型与额度请求仍发往所选站点的固定地址；�
 
 ## 安全边界
 
-本项目是社区插件，与 DeepSeek、Moonshot AI 无隶属或背书关系。项目面向本人交互式使用；订阅适用范围请参阅 [Kimi Code Community Guidelines](https://www.kimi.com/code/docs/en/kimi-code/community-guidelines.html)。
+本项目是社区插件，与 DeepSeek、Moonshot AI、Z.AI（BigModel）、MiniMax 均无隶属或背书关系。项目面向本人交互式使用；订阅适用范围请参阅 [Kimi Code Community Guidelines](https://www.kimi.com/code/docs/en/kimi-code/community-guidelines.html)。
 
 凭据保存在 Host 侧，浏览器仅接收必要的状态与用量信息。模型请求会发送到相应的 Kimi 服务，不应将「凭据不返回浏览器」理解为离线推理。使用 ZCode 或 MiniMax 模型时，请求分别发往所选站点的 Z.AI / BigModel 或 MiniMax 服务，额度请求同样由 Host 发起。更多说明见 [SECURITY.md](SECURITY.md)。
 
@@ -157,7 +157,7 @@ MiniMax API Key 的模型与额度请求仍发往所选站点的固定地址；�
 
 ```sh
 git clone https://github.com/hilariouhiss/dsh-multi-subscription.git
-cd dsh-kimi-subscription
+cd dsh-multi-subscription
 pnpm install --frozen-lockfile
 pnpm run check
 ```
@@ -166,7 +166,7 @@ pnpm run check
 
 ## 技术依据与致谢
 
-[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) · [Kimi Code](https://github.com/MoonshotAI/kimi-code) · [Kimi Code 模型文档](https://www.kimi.com/code/docs/en/kimi-code/models.html) · [会员说明](https://www.kimi.com/code/docs/en/kimi-code/membership.html) · [第三方工具接入](https://www.kimi.com/code/docs/en/third-party-tools/claude-code.html) · [DSH Codex Subscription](https://github.com/WSL043/dsh-codex-subscription)
+[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) · [Kimi Code](https://github.com/MoonshotAI/kimi-code) · [Kimi Code 模型文档](https://www.kimi.com/code/docs/en/kimi-code/models.html) · [会员说明](https://www.kimi.com/code/docs/en/kimi-code/membership.html) · [第三方工具接入](https://www.kimi.com/code/docs/en/third-party-tools/claude-code.html) · [Z.AI / BigModel GLM Coding Plan](https://docs.z.ai/) · [MiniMax M Plan](https://platform.minimaxi.com/) · [DSH Codex Subscription](https://github.com/WSL043/dsh-codex-subscription)
 
 第三方实现参考与许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
@@ -174,9 +174,9 @@ pnpm run check
 
 [MIT](LICENSE)
 
-## 支持作者
+## 支持上游作者
 
-本插件免费开源，赞赏全凭心意。如果它让你在 DSH 里用 Kimi Code 订阅省了不少折腾，欢迎扫码支持，让插件持续跟上新模型和新版 DSH。
+下方赞赏码属于上游作者 BaronCyrus，本 fork 不接收赞赏。如果原版插件让你在 DSH 里用订阅省了不少折腾，欢迎扫码支持上游，让插件持续跟上新模型和新版 DSH。
 
 <table align="center">
   <tr>

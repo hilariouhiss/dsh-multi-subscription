@@ -1,4 +1,4 @@
-# Kimi 订阅使用指南
+# 多厂商订阅使用指南
 
 [返回项目首页](../README.md) · **简体中文** · [English](guide.en.md)
 
@@ -157,7 +157,7 @@ pnpm add --save-exact dsh-multi-subscription@0.1.0
 
 ```sh
 git clone https://github.com/hilariouhiss/dsh-multi-subscription.git
-cd dsh-kimi-subscription
+cd dsh-multi-subscription
 pnpm install --frozen-lockfile
 pnpm run check
 ```
