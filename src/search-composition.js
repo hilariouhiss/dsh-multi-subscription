@@ -1,7 +1,9 @@
-import { readFile, rename, writeFile } from 'node:fs/promises'
+import { readdir, readFile, realpath, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 export const SEARCH_PATCH_FILE = 'cordis.patch.yml'
+export const PACKAGE_NAME = 'dsh-multi-subscription'
 
 const BLOCK_BEGIN = '# >>> dsh-kimi-subscription: web search provider'
 const BLOCK_END = '# <<< dsh-kimi-subscription: web search provider'
@@ -9,6 +11,52 @@ const EMPTY_LIST = /^\[\]\s*$/u
 const LIST_ITEM = /^- /u
 
 const hasEntries = content => content.split('\n').some(line => LIST_ITEM.test(line))
+
+const readJson = async path => {
+  try {
+    const parsed = JSON.parse(await readFile(path, 'utf8'))
+    return parsed !== null && typeof parsed === 'object' ? parsed : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Find the profile that owns this running installation by matching the
+ * realpath of each profile's installed package against our own package.json
+ * (pnpm symlinks resolve identically on both sides). When no realpath matches,
+ * fall back to the only profile that declares the dependency at all.
+ */
+export async function findOwningProfile({ dshHome, ownPackageJsonUrl }) {
+  let ownReal
+  try {
+    ownReal = await realpath(fileURLToPath(ownPackageJsonUrl))
+  } catch {
+    ownReal = undefined
+  }
+  let entries = []
+  try {
+    entries = await readdir(join(dshHome, 'profiles'), { withFileTypes: true })
+  } catch {
+    entries = []
+  }
+  const declared = []
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue
+    const profileDir = join(dshHome, 'profiles', entry.name)
+    const spec = (await readJson(join(profileDir, 'package.json')))?.dependencies?.[PACKAGE_NAME]
+    if (typeof spec !== 'string') continue
+    declared.push(entry.name)
+    if (ownReal === undefined) continue
+    try {
+      const installed = await realpath(join(profileDir, 'node_modules', PACKAGE_NAME, 'package.json'))
+      if (installed === ownReal) return entry.name
+    } catch {
+      // The package is declared but not resolvable in this profile.
+    }
+  }
+  return declared.length === 1 ? declared[0] : undefined
+}
 
 /** Remove this plugin's marked patch block; idempotent. */
 export function stripSearchPatchBlock(content) {

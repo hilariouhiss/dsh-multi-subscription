@@ -32,7 +32,6 @@
 | **国内站与国际站** | 连接时选会员所在的站点：国内站 kimi.com 或国际站 kimi.ai；模型、搜索、额度和登录都走这个站点 |
 | **订阅网页搜索** | 默认保持原有搜索设置，可选择按模型自动路由或使用 Kimi 搜索 |
 | **额度一眼可见** | 设置页查看用量、重置时间与服务端返回的加量包余额；输入框显示紧凑余量，选中 DeepSeek 账户或 DeepSeek API 路由时显示对应余额 |
-| **设置内检查更新** | 查看当前与最新版本；支持的 npm 安装可直接更新，本地开发安装另行提示 |
 | **清晰的凭据边界** | 凭据由 DSH Host 管理，不通过浏览器 RPC 返回；订阅失败不会偷偷切换到其他付费模型路由 |
 | **ZCode 订阅** | 在 `ZCode subscription` 分组选择 GLM Coding Plan 模型（`glm-5.4`、`glm-5.3`、`glm-5.3-flash`、`glm-5`、`glm-4.6`）；仅用订阅 API Key，可选国内站 bigmodel.cn 或国际站 z.ai |
 | **MiniMax 订阅** | 在 `MiniMax subscription` 分组选择 M Plan（原 Token Plan）模型（`MiniMax-M4`、`MiniMax-M3.1-Flash`、`MiniMax-M3`）；使用订阅 API Key 或 MiniMax 账号设备登录，可选国内站或国际站 |
@@ -127,11 +126,9 @@ MiniMax API Key 的模型与额度请求仍发往所选站点的固定地址；�
 
 ## 更新与卸载
 
-> **从 1.3.9 或更早版本升级：** 请在插件页填写 `dsh-multi-subscription@0.1.0` 安装，不要点旧版设置页里的「更新插件」。旧按钮安装时会绕过 pnpm 的发布冷却期：装到的版本如果发布还不满 24 小时，这个 profile 在它满 24 小时之前就装不了其他插件。装好并重启后，按钮就换成了修好的版本，以后直接点即可。
+**更新：** 在桌面应用的**插件**页对本插件执行**更新**。更新由 DSH 自带的插件更新机制完成，遵守该 profile 的 pnpm 安装策略；插件自身不再提供更新按钮。手动恢复步骤见[更新与清理](docs/guide.zh-CN.md#更新与清理)。
 
-**更新：** 打开 **设置 → Kimi 订阅 → 更新插件**。它会在 `desktop` profile 目录中用 DSH 自带的 pnpm 安装精确版本，并读回 `package.json` 确认版本真的落地。安装遵守 pnpm 的发布冷却策略，不会绕过它：默认情况下 pnpm 会直接装上新版本，并把它记进 profile 的 `minimumReleaseAgeExclude`；如果给 pnpm 配了更严格的策略，按钮会提示什么时候可以更新。失败时的手动步骤见[更新与清理](docs/guide.zh-CN.md#更新与清理)。
-
-本地 `link:` 开发安装不适用该按钮，应在对应仓库拉取代码、测试并重新构建，不要用安装命令替换开发链接。`desktop` profile 由桌面应用独占，`dsh plugin --profile desktop …` 会被 CLI 拒绝（`profile "desktop" is managed exclusively by the Electron application`）；`dsh plugin --profile <name> …` 仅适用于非桌面 profile。
+本地 `link:` 开发安装不在插件页更新，应在对应仓库拉取代码、测试并重新构建，不要用安装命令替换开发链接。`desktop` profile 由桌面应用独占，`dsh plugin --profile desktop …` 会被 CLI 拒绝（`profile "desktop" is managed exclusively by the Electron application`）；`dsh plugin --profile <name> …` 仅适用于非桌面 profile。
 
 **卸载：** 若启用过 Kimi 搜索，先在设置页切回「不接管」，再在桌面应用的**插件**页对本插件执行**卸载**。
 

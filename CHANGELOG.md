@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Removed
+
+- Drop the in-plugin update feature (version card, `plugin/version` and `plugin/update` loopback endpoints, npm registry lookup, and the pnpm install path). Updates now go through DSH's own plugin update mechanism on the Plugins page. `findOwningProfile` keeps locating the owning profile for the search-provider patch block.
+
 ### Changed
 
 - Remove the sponsor section and tip-code images from the READMEs.

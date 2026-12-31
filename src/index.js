@@ -33,8 +33,7 @@ import {
   MINIMAX_PROVIDER,
 } from './minimax-subscription.js'
 import { createKimiSubscriptionProvider, createModels } from './pi-ai-runtime.js'
-import { createKimiPluginManager, findInstall } from './plugin-version.js'
-import { createKimiSearchComposition } from './search-composition.js'
+import { createKimiSearchComposition, findOwningProfile } from './search-composition.js'
 import {
   Config,
   createSearchSettings,
@@ -174,7 +173,6 @@ export function apply(ctx, config) {
 
   const auth = createKimiAuthService(authModels, store)
   const usageReader = createKimiUsageReader({ getAuth: () => authModels.getAuth(PROVIDER) })
-  const pluginManager = createKimiPluginManager()
   const coordinator = new KimiLoginCoordinator(auth)
 
   const settings = createSearchSettings(ctx, config)
@@ -211,7 +209,7 @@ export function apply(ctx, config) {
   const ownPackageJsonUrl = new URL('../package.json', import.meta.url)
   const searchComposition = createKimiSearchComposition({
     dshHome,
-    findProfile: async () => (await findInstall({ dshHome, ownPackageJsonUrl })).profile,
+    findProfile: async () => findOwningProfile({ dshHome, ownPackageJsonUrl }),
     readBaseConfig: () => webEntry()?.options?.config ?? {},
   })
   const searchPreference = Object.freeze({
@@ -246,7 +244,7 @@ export function apply(ctx, config) {
     return settings.watch(select)
   }, 'kimi-subscription: search provider selection')
 
-  const handler = createKimiRpcHandler(coordinator, { usageReader, pluginManager, searchPreference })
+  const handler = createKimiRpcHandler(coordinator, { usageReader, searchPreference })
 
   const zcodeStore = new DshZcodeCredentialStore(ctx.credentials, credentialRef(ZCODE_CREDENTIAL_NAME))
   const zcodeProvider = createZcodeSubscriptionProvider()
@@ -336,7 +334,6 @@ export {
   PROVIDER,
   createKimiAuthService,
   createKimiAutoSearchProvider,
-  createKimiPluginManager,
   createKimiRpcHandler,
   createKimiSearchProvider,
   createKimiSearchProviderSwitcher,

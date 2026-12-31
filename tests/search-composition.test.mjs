@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
+import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import test from 'node:test'
 
-import { createKimiSearchComposition, stripSearchPatchBlock } from '../src/search-composition.js'
+import { createKimiSearchComposition, findOwningProfile, stripSearchPatchBlock } from '../src/search-composition.js'
 
 const HEADER = '# Your patch layer for this dsh profile, applied after every bundle layer:\n# a top-level YAML array of loader patch entries (id-targeted config\n# overrides, disables, and insert lists; `!!js` expressions allowed).\n[]\n'
 
@@ -116,4 +119,38 @@ test('a missing owning profile or patch file fails safely', async () => {
   assert.equal(await noFile.remove(), false)
   assert.equal(await noFile.apply('kimi-subscription-auto'), true)
   assert.match(store.files.get('/dsh/profiles/web/cordis.patch.yml'), /- id: web/u)
+})
+async function scratchProfiles() {
+  const dshHome = await mkdtemp(join(tmpdir(), 'dsh-multi-subscription-profiles-'))
+  const declare = async (profile, spec) => {
+    const dir = join(dshHome, 'profiles', profile)
+    await mkdir(dir, { recursive: true })
+    await writeFile(join(dir, 'package.json'), JSON.stringify({ dependencies: spec === undefined ? {} : { 'dsh-multi-subscription': spec } }))
+    return dir
+  }
+  return { dshHome, declare }
+}
+
+test('findOwningProfile matches the profile whose installed package is this checkout', async t => {
+  const { dshHome, declare } = await scratchProfiles()
+  t.after(() => rm(dshHome, { recursive: true, force: true }))
+  const own = join(dshHome, 'own', 'package.json')
+  await mkdir(join(dshHome, 'own'), { recursive: true })
+  await writeFile(own, '{}')
+  await declare('other', 'link:/somewhere-else')
+  const mine = await declare('desktop', 'link:/does-not-matter')
+  await mkdir(join(mine, 'node_modules'), { recursive: true })
+  await symlink(join(dshHome, 'own'), join(mine, 'node_modules', 'dsh-multi-subscription'), 'junction')
+  assert.equal(await findOwningProfile({ dshHome, ownPackageJsonUrl: new URL(`file://${own.replaceAll('\\', '/')}`) }), 'desktop')
+})
+
+test('findOwningProfile falls back to the only declaring profile and refuses to guess otherwise', async t => {
+  const { dshHome, declare } = await scratchProfiles()
+  t.after(() => rm(dshHome, { recursive: true, force: true }))
+  const own = new URL('file:///nowhere/package.json')
+  assert.equal(await findOwningProfile({ dshHome, ownPackageJsonUrl: own }), undefined)
+  await declare('web', 'dsh-multi-subscription@0.1.0')
+  assert.equal(await findOwningProfile({ dshHome, ownPackageJsonUrl: own }), 'web')
+  await declare('desktop', '^0.1.0')
+  assert.equal(await findOwningProfile({ dshHome, ownPackageJsonUrl: own }), undefined)
 })

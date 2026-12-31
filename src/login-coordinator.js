@@ -189,7 +189,7 @@ export class KimiLoginCoordinator {
 }
 
 /** Map the loopback-only DSH Connection channel onto account, usage, and plugin services. */
-export function createKimiRpcHandler(coordinator, { usageReader, pluginManager, searchPreference } = {}) {
+export function createKimiRpcHandler(coordinator, { usageReader, searchPreference } = {}) {
   const preferenceStatus = () => ({
     searchProvider: searchPreference?.get() ?? 'default',
     writable: searchPreference?.writable() === true,
@@ -206,14 +206,6 @@ export function createKimiRpcHandler(coordinator, { usageReader, pluginManager, 
       if (endpoint === 'usage') {
         if (usageReader === undefined) throw new Error('Kimi usage is unavailable')
         return ok(await usageReader.read({ force: input.force === true, signal }))
-      }
-      if (endpoint === 'plugin/version') {
-        if (pluginManager === undefined) throw new Error('Kimi plugin version is unavailable')
-        return ok(await pluginManager.read({ force: input.force === true, signal }))
-      }
-      if (endpoint === 'plugin/update') {
-        if (pluginManager === undefined) throw new Error('Kimi plugin update is unavailable')
-        return ok(await pluginManager.update({ signal }))
       }
       if (endpoint === 'preferences/status') return ok(preferenceStatus())
       if (endpoint === 'preferences/update') {
@@ -237,7 +229,7 @@ export function createKimiRpcHandler(coordinator, { usageReader, pluginManager, 
     } catch (error) {
       if (signal.aborted) throw error
       const message = error instanceof Error
-        && /^(unknown Kimi|Kimi login|Kimi usage|Kimi plugin|Kimi search preference|Kimi Code subscription|Invalid search provider|Could not read Kimi Code subscription usage)/u.test(error.message)
+        && /^(unknown Kimi|Kimi login|Kimi usage|Kimi search preference|Kimi Code subscription|Invalid search provider|Could not read Kimi Code subscription usage)/u.test(error.message)
         ? error.message
         : 'Kimi request failed'
       return badRequest(message)

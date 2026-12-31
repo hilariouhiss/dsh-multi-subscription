@@ -32,7 +32,6 @@ Model selection, web search, and usage information live inside DeepSeek Harness,
 | **China and international sites** | Choose the site your membership belongs to when connecting, China (kimi.com) or International (kimi.ai); models, search, quota, and sign-in all use that site |
 | **Subscription web search** | Leaves existing search routing alone by default; optionally routes by model or uses Kimi search |
 | **Visible quota** | Shows usage, reset times, and reported booster balances in Settings, with a compact remaining-quota display beside the composer and the DeepSeek account or API wallet balance when that route is selected |
-| **Update checks in Settings** | Shows current and latest versions; supported npm installs can update directly, while local development installs receive separate guidance |
 | **Clear credential boundaries** | DSH Host manages credentials without returning them through browser RPC; subscription failures do not silently switch to another paid model route |
 | **ZCode subscription** | Adds a `ZCode subscription` group with GLM Coding Plan models (`glm-5.4`, `glm-5.3`, `glm-5.3-flash`, `glm-5`, `glm-4.6`); uses a subscription API key only, on the China site (bigmodel.cn) or International site (z.ai) |
 | **MiniMax subscription** | Adds a `MiniMax subscription` group with MiniMax M Plan (formerly Token Plan) models (`MiniMax-M4`, `MiniMax-M3.1-Flash`, `MiniMax-M3`); accepts a subscription API key or MiniMax account device sign-in, on the China or International site |
@@ -125,11 +124,9 @@ Quick links: [Sign-in and credentials](docs/guide.en.md#sign-in-and-credentials)
 
 ## Update and uninstall
 
-> **Upgrading from 1.3.9 or earlier:** install `dsh-multi-subscription@0.1.0` on the Plugins page instead of clicking **Update plugin** in the old settings card. The old button bypasses pnpm's release-age policy: if the version it installs is less than 24 hours old, the profile refuses every other plugin install until that version is 24 hours old. After the install and a restart, the button is the fixed one, and later updates can use it.
+**Update:** use **Update** for this plugin on the app's **Plugins** page. Updates run through DSH's own plugin update mechanism under the profile's pnpm policy; the plugin no longer ships an update button. Manual recovery steps are in [Updates and cleanup](docs/guide.en.md#updates-and-cleanup).
 
-**Update:** open **Settings → Kimi subscription → Update plugin**. It installs the exact version into the `desktop` profile with DSH's bundled pnpm and reads the version back from `package.json`, so a command that installed nothing never reads as success. The install keeps pnpm's release-age policy instead of overriding it: by default pnpm installs the version at once and records it in the profile's `minimumReleaseAgeExclude`; under a stricter pnpm policy the button says when the update can run. Manual recovery steps are in [Updates and cleanup](docs/guide.en.md#updates-and-cleanup).
-
-A local `link:` development install cannot use that button; pull, test, and rebuild its checkout instead of replacing the development link with an install command. The desktop app owns its `desktop` profile exclusively and the CLI refuses `dsh plugin --profile desktop …` (`profile "desktop" is managed exclusively by the Electron application`); `dsh plugin --profile <name> …` applies to non-desktop profiles only.
+A local `link:` development install is not updated from the Plugins page; pull, test, and rebuild its checkout instead of replacing the development link with an install command. The desktop app owns its `desktop` profile exclusively and the CLI refuses `dsh plugin --profile desktop …` (`profile "desktop" is managed exclusively by the Electron application`); `dsh plugin --profile <name> …` applies to non-desktop profiles only.
 
 **Uninstall:** if Kimi search was enabled, first switch it to **Do not take over**, then use **Uninstall** for this plugin on the app's **Plugins** page.
 
