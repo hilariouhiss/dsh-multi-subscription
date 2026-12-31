@@ -13,11 +13,11 @@ Use Kimi models, web search, and usage information inside DeepSeek Harness witho
 
 > **Fork note:** This repository, `dsh-multi-subscription`, is a fork of [BaronCyrus/dsh-kimi-subscription](https://github.com/BaronCyrus/dsh-kimi-subscription) v1.8.0 under the MIT license; the upstream repository is https://github.com/BaronCyrus/dsh-kimi-subscription. This fork keeps the original Kimi subscription features and adds ZCode (Z.AI / BigModel GLM Coding Plan) and MiniMax (M Plan, formerly Token Plan). ZCode uses a subscription API key only; MiniMax also supports account device sign-in.
 
-[![CI](https://github.com/BaronCyrus/dsh-kimi-subscription/actions/workflows/ci.yml/badge.svg)](https://github.com/BaronCyrus/dsh-kimi-subscription/actions/workflows/ci.yml)
+[![CI](https://github.com/hilariouhiss/dsh-multi-subscription/actions/workflows/ci.yml/badge.svg)](https://github.com/hilariouhiss/dsh-multi-subscription/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/dsh-multi-subscription?logo=npm&label=npm)](https://www.npmjs.com/package/dsh-multi-subscription)
 [![Total npm downloads](https://img.shields.io/npm/dt/dsh-multi-subscription?logo=npm&label=total%20downloads)](https://www.npmjs.com/package/dsh-multi-subscription)
 [![MIT](https://img.shields.io/badge/license-MIT-111111.svg)](LICENSE)
-[![Star](https://img.shields.io/github/stars/BaronCyrus/dsh-kimi-subscription?style=flat&logo=github&label=Star)](https://github.com/BaronCyrus/dsh-kimi-subscription/stargazers)
+[![Star](https://img.shields.io/github/stars/hilariouhiss/dsh-multi-subscription?style=flat&logo=github&label=Star)](https://github.com/hilariouhiss/dsh-multi-subscription/stargazers)
 
 [Features](#features) · [Install](#install) · [Daily use](#daily-use) · [Screenshots](#screenshots) · [User guide](#user-guide) · [Update and uninstall](#update-and-uninstall)
 
@@ -83,7 +83,7 @@ API-key model and usage requests keep using the selected site's fixed hosts. Acc
 
 The **Plugins** page shows the installed state and version, and is also where you enable, disable, or uninstall.
 
-The install source can be switched next to it; to pin a version, put `dsh-multi-subscription@<version>` straight into **package name or address**. For offline or audited setups, download `dsh-multi-subscription-0.1.0.tgz` from [GitHub Releases](https://github.com/BaronCyrus/dsh-kimi-subscription/releases/latest) and install from that file's absolute path instead.
+The install source can be switched next to it; to pin a version, put `dsh-multi-subscription@<version>` straight into **package name or address**. For offline or audited setups, download `dsh-multi-subscription-0.1.0.tgz` from [GitHub Releases](https://github.com/hilariouhiss/dsh-multi-subscription/releases/latest) and install from that file's absolute path instead.
 
 **For non-desktop profiles only:** `dsh plugin --profile <name> add dsh-multi-subscription@latest` works for a scratch profile. Do not use it for `desktop` — the CLI refuses it outright (`profile "desktop" is managed exclusively by the Electron application`). Use the Plugins page for the desktop app.
 
@@ -149,12 +149,12 @@ This is a community plugin, not affiliated with or endorsed by DeepSeek or Moons
 
 Credentials stay Host-side; the browser receives only necessary status and usage information. Model requests still go to the relevant Kimi service: keeping credentials out of browser responses does not mean inference is offline. With ZCode or MiniMax models, requests go to the Z.AI / BigModel or MiniMax service for the selected site, and usage is likewise read by the Host. See [SECURITY.md](SECURITY.md).
 
-Use [Issues](https://github.com/BaronCyrus/dsh-kimi-subscription/issues) for ordinary bugs and [private vulnerability reporting](https://github.com/BaronCyrus/dsh-kimi-subscription/security/advisories/new) for security issues. Never publish credentials or raw account responses.
+Use [Issues](https://github.com/hilariouhiss/dsh-multi-subscription/issues) for ordinary bugs and [private vulnerability reporting](https://github.com/hilariouhiss/dsh-multi-subscription/security/advisories/new) for security issues. Never publish credentials or raw account responses.
 
 ## Local development
 
 ```sh
-git clone https://github.com/BaronCyrus/dsh-kimi-subscription.git
+git clone https://github.com/hilariouhiss/dsh-multi-subscription.git
 cd dsh-kimi-subscription
 pnpm install --frozen-lockfile
 pnpm run check

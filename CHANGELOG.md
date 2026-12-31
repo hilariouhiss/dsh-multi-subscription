@@ -4,6 +4,7 @@
 
 ### Changed
 
+- Move the repository to `hilariouhiss/dsh-multi-subscription`; README, guide, security, and package metadata links now point there. Upstream `BaronCyrus/dsh-kimi-subscription` remains credited as the fork source.
 - Replace the plugin icon with a DSH-style SVG: three subscription routes (Kimi, ZCode, MiniMax) converging on one hub, drawn in the palette and 36-unit geometry of the built-in plugin icons. The upstream Kimi mascot WebP is no longer shipped.
 
 ## [0.1.0] - 2026-12-30

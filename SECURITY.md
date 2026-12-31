@@ -8,7 +8,7 @@ Security fixes are applied to the latest tagged release. DeepSeek Harness is a d
 
 Use a private GitHub security advisory:
 
-https://github.com/BaronCyrus/dsh-kimi-subscription/security/advisories/new
+https://github.com/hilariouhiss/dsh-multi-subscription/security/advisories/new
 
 Do not open a public issue containing API keys, access tokens, refresh tokens, account identifiers, raw DSH credential data, authorization URLs with codes, or private prompts. Include the affected plugin version, DSH version, operating system, minimal reproduction, and impact. Replace every credential with an unmistakably fake placeholder.
 

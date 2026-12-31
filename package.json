@@ -74,12 +74,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/BaronCyrus/dsh-kimi-subscription.git"
+    "url": "git+https://github.com/hilariouhiss/dsh-multi-subscription.git"
   },
   "bugs": {
-    "url": "https://github.com/BaronCyrus/dsh-kimi-subscription/issues"
+    "url": "https://github.com/hilariouhiss/dsh-multi-subscription/issues"
   },
-  "homepage": "https://github.com/BaronCyrus/dsh-kimi-subscription#readme",
+  "homepage": "https://github.com/hilariouhiss/dsh-multi-subscription#readme",
   "publishConfig": {
     "access": "public"
   },

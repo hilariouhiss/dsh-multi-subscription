@@ -13,11 +13,11 @@
 
 > **Fork 说明：** 本仓库 `dsh-multi-subscription` 是 [BaronCyrus/dsh-kimi-subscription](https://github.com/BaronCyrus/dsh-kimi-subscription) v1.8.0 的 fork，沿用 MIT 许可，上游仓库为 https://github.com/BaronCyrus/dsh-kimi-subscription。本 fork 完整保留原有 Kimi 订阅功能，并新增 ZCode（Z.AI / BigModel GLM Coding Plan）与 MiniMax（M Plan，原 Token Plan）；ZCode 仅支持订阅 API Key，MiniMax 还支持账号设备登录。
 
-[![CI](https://github.com/BaronCyrus/dsh-kimi-subscription/actions/workflows/ci.yml/badge.svg)](https://github.com/BaronCyrus/dsh-kimi-subscription/actions/workflows/ci.yml)
+[![CI](https://github.com/hilariouhiss/dsh-multi-subscription/actions/workflows/ci.yml/badge.svg)](https://github.com/hilariouhiss/dsh-multi-subscription/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/dsh-multi-subscription?logo=npm&label=npm)](https://www.npmjs.com/package/dsh-multi-subscription)
 [![npm 总下载量](https://img.shields.io/npm/dt/dsh-multi-subscription?logo=npm&label=%E6%80%BB%E4%B8%8B%E8%BD%BD%E9%87%8F)](https://www.npmjs.com/package/dsh-multi-subscription)
 [![MIT](https://img.shields.io/badge/license-MIT-111111.svg)](LICENSE)
-[![Star](https://img.shields.io/github/stars/BaronCyrus/dsh-kimi-subscription?style=flat&logo=github&label=Star)](https://github.com/BaronCyrus/dsh-kimi-subscription/stargazers)
+[![Star](https://img.shields.io/github/stars/hilariouhiss/dsh-multi-subscription?style=flat&logo=github&label=Star)](https://github.com/hilariouhiss/dsh-multi-subscription/stargazers)
 
 [功能](#功能) · [安装](#安装) · [日常使用](#日常使用) · [界面预览](#界面预览) · [使用指南](#使用指南) · [更新与卸载](#更新与卸载)
 
@@ -85,7 +85,7 @@ MiniMax API Key 的模型与额度请求仍发往所选站点的固定地址；�
 
 在桌面应用的**插件**页可以看到已安装状态与版本，也可以在那里启用、停用或卸载。
 
-安装完成后在**安装源**旁可以切换镜像源；需要固定版本时把 `dsh-multi-subscription@<version>` 直接填进**包名或地址**。离线或需要审计时，从 [GitHub Releases](https://github.com/BaronCyrus/dsh-kimi-subscription/releases/latest) 下载 `dsh-multi-subscription-0.1.0.tgz`，改用该文件的绝对路径安装。
+安装完成后在**安装源**旁可以切换镜像源；需要固定版本时把 `dsh-multi-subscription@<version>` 直接填进**包名或地址**。离线或需要审计时，从 [GitHub Releases](https://github.com/hilariouhiss/dsh-multi-subscription/releases/latest) 下载 `dsh-multi-subscription-0.1.0.tgz`，改用该文件的绝对路径安装。
 
 **仅用于其它 profile：** `dsh plugin --profile <name> add dsh-multi-subscription@latest` 可用于自建 profile。不要对 `desktop` 使用它 —— CLI 会直接拒绝（`profile "desktop" is managed exclusively by the Electron application`），桌面版请走插件页。
 
@@ -151,12 +151,12 @@ MiniMax API Key 的模型与额度请求仍发往所选站点的固定地址；�
 
 凭据保存在 Host 侧，浏览器仅接收必要的状态与用量信息。模型请求会发送到相应的 Kimi 服务，不应将「凭据不返回浏览器」理解为离线推理。使用 ZCode 或 MiniMax 模型时，请求分别发往所选站点的 Z.AI / BigModel 或 MiniMax 服务，额度请求同样由 Host 发起。更多说明见 [SECURITY.md](SECURITY.md)。
 
-普通问题请提交 [Issue](https://github.com/BaronCyrus/dsh-kimi-subscription/issues)；安全问题请通过 [私密漏洞报告](https://github.com/BaronCyrus/dsh-kimi-subscription/security/advisories/new) 提交，不要公开凭据或原始账号响应。
+普通问题请提交 [Issue](https://github.com/hilariouhiss/dsh-multi-subscription/issues)；安全问题请通过 [私密漏洞报告](https://github.com/hilariouhiss/dsh-multi-subscription/security/advisories/new) 提交，不要公开凭据或原始账号响应。
 
 ## 本地开发
 
 ```sh
-git clone https://github.com/BaronCyrus/dsh-kimi-subscription.git
+git clone https://github.com/hilariouhiss/dsh-multi-subscription.git
 cd dsh-kimi-subscription
 pnpm install --frozen-lockfile
 pnpm run check

@@ -20,7 +20,7 @@ For a reproducible install, add the version in that same field (substitute the v
 dsh-multi-subscription@0.1.0
 ```
 
-A `dsh-multi-subscription-0.1.0.tgz` downloaded from [GitHub Releases](https://github.com/BaronCyrus/dsh-kimi-subscription/releases/latest) can be installed from its absolute path instead, which suits offline or audited setups.
+A `dsh-multi-subscription-0.1.0.tgz` downloaded from [GitHub Releases](https://github.com/hilariouhiss/dsh-multi-subscription/releases/latest) can be installed from its absolute path instead, which suits offline or audited setups.
 
 **Other profiles (for example a scratch profile):** `dsh plugin --profile <name> add dsh-multi-subscription@latest` still works for non-desktop profiles. Do **not** use it for `desktop`: the CLI refuses it outright (`profile "desktop" is managed exclusively by the Electron application`). Use the Plugins page above instead.
 
@@ -158,7 +158,7 @@ The default path is `~/.dsh/profiles/<profile>/cordis.patch.yml`; honor `DSH_HOM
 ## Local development
 
 ```sh
-git clone https://github.com/BaronCyrus/dsh-kimi-subscription.git
+git clone https://github.com/hilariouhiss/dsh-multi-subscription.git
 cd dsh-kimi-subscription
 pnpm install --frozen-lockfile
 pnpm run check

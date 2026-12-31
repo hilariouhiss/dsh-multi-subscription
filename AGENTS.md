@@ -194,7 +194,7 @@ Never reuse, move, delete, or overwrite a published npm version or Git tag. If a
    git push origin main
    ```
 
-6. Confirm the package has a GitHub Actions trusted publisher before pushing the tag: repository `BaronCyrus/dsh-kimi-subscription`, workflow filename `publish.yml`, environment empty, and direct `npm publish` allowed. A granular token that bypasses 2FA cannot create this relationship. Never request that a token, password, or one-time code be pasted into chat.
+6. Confirm the package has a GitHub Actions trusted publisher before pushing the tag: repository `hilariouhiss/dsh-multi-subscription`, workflow filename `publish.yml`, environment empty, and direct `npm publish` allowed. A granular token that bypasses 2FA cannot create this relationship. Never request that a token, password, or one-time code be pasted into chat.
 
 7. Create the annotated tag and push it. That push runs [`.github/workflows/publish.yml`](.github/workflows/publish.yml), which publishes with GitHub OIDC. Do not run `npm publish` locally for a release. A local publish cannot attach provenance, and that version can never gain the green check. Do not set `NODE_AUTH_TOKEN` or a setup-node `registry-url` in the publish workflow; npm treats either as token auth and skips OIDC.
 
@@ -218,7 +218,7 @@ Never reuse, move, delete, or overwrite a published npm version or Git tag. If a
     ```sh
     gh release create v<version> \
       .artifacts/dsh-multi-subscription-<version>.tgz \
-      --repo BaronCyrus/dsh-kimi-subscription \
+      --repo hilariouhiss/dsh-multi-subscription \
       --verify-tag --latest \
       --title "dsh-multi-subscription v<version>" \
       --notes-file <release-notes-file>
